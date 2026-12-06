@@ -105,10 +105,10 @@ function detectLang(words) {
 /* ---------------- chrome ---------------- */
 /* ---------------- top-right menu ---------------- */
 /* theme: "system" is the default and follows the computer live; the menu's picker chooses any of THEMES.
-   Dim is the dark theme with data-tone="dim"; Paper and High contrast are the light theme with data-tone="paper" or "contrast". */
+   Dim and Terminal are the dark theme with data-tone="dim" or "terminal"; Paper and High contrast are the light theme with data-tone="paper" or "contrast". */
 const themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-const THEMES = ['system', 'light', 'paper', 'dim', 'dark', 'contrast'];
-const TONES = { dim: 'dark', paper: 'light', contrast: 'light' }; // each variant and the theme it builds on
+const THEMES = ['system', 'light', 'dark', 'paper', 'dim', 'terminal', 'contrast'];
+const TONES = { dim: 'dark', terminal: 'dark', paper: 'light', contrast: 'light' }; // each variant and the theme it builds on
 function themeMode() { try { const s = localStorage.getItem('keypath-theme'); return THEMES.includes(s) ? s : 'system'; } catch (e) { return 'system'; } }
 function applyTheme(mode) {
   // a downloaded copy (file:) defaults to dark: offline browsers often hide or block the system preference
