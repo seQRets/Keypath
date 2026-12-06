@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.20.0 — 2026-12-06
+
+- Six themes, chosen from a picker in the menu: Light, Paper and High contrast on the top row, Dark, Dim and Terminal below. Until one is picked, the page follows the computer's light or dark setting and the picker lights Light or Dark to match; a choice is saved and applied before the page appears.
+  - Dim is the dark theme lifted from black to warm charcoal, with solid cards and a faint amber glow.
+  - Paper is ruled notebook paper with a red header line, grain, uneven tone and a faint fold, anchored to the window so only the content scrolls. On wide screens the margins carry pencil marks (a key, a circled ₿, tally marks, two of three circles shaded), eraser patches, smudges and coffee-cup rings, and section headings get a pencil underline.
+  - Terminal is a green-phosphor screen: bright green monospace text on near-black, square corners, solid green buttons and faint scanlines. The scanlines stay out of the QR and print windows, so codes scan clean.
+  - High contrast is black on white with black borders and no glow, shadows or gradients; every text colour except the brand title is at least 7:1 (WCAG AAA).
+- The page is wider on large screens: content now runs up to 1280 px instead of 840 px, so xpubs, descriptors and setup files wrap onto fewer lines, while paragraphs keep a comfortable reading width. On screens at least 1024 px wide, each address in the address table stays on one line.
+- The note under the download buttons spans the width of its box.
+- The Cards item in the entropy notes now matches how cards are counted: drawn one after another from one shuffled deck with none put back, so a full deck gives 225 bits. If any card repeats, every card counts in full.
+
 ## v2.19.1 — 2026-12-06
 
 - The QR code library is updated from qr 0.7.0 to 0.7.2, by the same author and with no new dependencies. The new version draws codes faster; 6,000 random SeedQR, Compact SeedQR and text codes came out exactly the same as before, and the tests still read every code the page draws back and check it.
