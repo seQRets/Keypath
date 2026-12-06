@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.19.1 — 2026-12-06
+
+- The QR code library is updated from qr 0.7.0 to 0.7.2, by the same author and with no new dependencies. The new version draws codes faster; 6,000 random SeedQR, Compact SeedQR and text codes came out exactly the same as before, and the tests still read every code the page draws back and check it.
+
 ## v2.19.0 — 2026-12-06
 
 Security review. Nothing here changes any phrase, key or address KeyPath produces; the 231 tests confirm the standard vectors still match.
