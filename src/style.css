@@ -431,7 +431,7 @@ th .tip { margin-left: 0.3rem; vertical-align: 0; }
 .dl-strip h2 { margin-bottom: 0.4rem; }
 .dl-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .dl-actions .btn { text-decoration: none; }
-.dl-note { font-size: 0.86rem; color: var(--ink-soft); max-width: 78ch; }
+.dl-note { font-size: 0.86rem; color: var(--ink-soft); }
 
 /* ---------- fingerprint under the phrase and in the QR modal ---------- */
 .fp-line { gap: 0.6rem; }
