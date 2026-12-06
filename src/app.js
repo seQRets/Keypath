@@ -104,10 +104,11 @@ function detectLang(words) {
 
 /* ---------------- chrome ---------------- */
 /* ---------------- top-right menu ---------------- */
-/* theme: "system" is the default and follows the computer live; the menu's picker chooses any of THEMES.
+/* theme: until one is picked, the page follows the computer's light or dark setting live, and the picker lights Light or Dark
+   to match; picking any theme in the menu saves it.
    Dim and Terminal are the dark theme with data-tone="dim" or "terminal"; Paper and High contrast are the light theme with data-tone="paper" or "contrast". */
 const themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-const THEMES = ['system', 'light', 'dark', 'paper', 'dim', 'terminal', 'contrast'];
+const THEMES = ['light', 'paper', 'contrast', 'dark', 'dim', 'terminal'];
 const TONES = { dim: 'dark', terminal: 'dark', paper: 'light', contrast: 'light' }; // each variant and the theme it builds on
 function themeMode() { try { const s = localStorage.getItem('keypath-theme'); return THEMES.includes(s) ? s : 'system'; } catch (e) { return 'system'; } }
 function applyTheme(mode) {
@@ -116,12 +117,13 @@ function applyTheme(mode) {
   const dark = base === 'dark' || (base === 'system' && (location.protocol === 'file:' || (themeMedia && themeMedia.matches)));
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   if (TONES[mode]) document.documentElement.setAttribute('data-tone', mode); else document.documentElement.removeAttribute('data-tone');
-  for (const b of $('themePick').querySelectorAll('.mode-btn')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  const shown = mode === 'system' ? (dark ? 'dark' : 'light') : mode; // following the computer: light up the theme it resolved to
+  for (const b of $('themePick').querySelectorAll('.mode-btn')) b.setAttribute('aria-pressed', String(b.dataset.mode === shown));
 }
 $('themePick').addEventListener('click', (e) => {
   const b = e.target.closest('.mode-btn'); if (!b) return;
   const mode = b.dataset.mode;
-  try { if (mode === 'system') localStorage.removeItem('keypath-theme'); else localStorage.setItem('keypath-theme', mode); } catch (e2) {}
+  try { localStorage.setItem('keypath-theme', mode); } catch (e2) {}
   applyTheme(mode);
 });
 if (themeMedia && themeMedia.addEventListener) themeMedia.addEventListener('change', () => { if (themeMode() === 'system') applyTheme('system'); });

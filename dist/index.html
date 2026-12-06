@@ -7,7 +7,7 @@
 <meta name="description" content="KeyPath: generate or inspect a BIP39 seed phrase, back it up with SLIP-39 Shamir shares, and derive BIP32 keys and Bitcoin addresses, legacy through Taproot. Single file, runs entirely offline in your browser.">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2UYGy7r7iEuTzR1/yrAaaTZe9FKoCUouG6hF/slBLG0=' 'sha256-YGlolORsPq0dgke+6PGe8gHDOl0g3m3B689ozs+y0tc=' 'sha256-SdGvAIaGuYgKF7CuqWQ8dGAj764jf8/0jSsHshXr0iY='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2UYGy7r7iEuTzR1/yrAaaTZe9FKoCUouG6hF/slBLG0=' 'sha256-YGlolORsPq0dgke+6PGe8gHDOl0g3m3B689ozs+y0tc=' 'sha256-ue1pcXFznhTQ8sA9PzeM5qLQL2b4GrbBUKHNEktttRY='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <script>try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var lt=t==="light"||t==="paper"||t==="contrast";var dk=t==="dark"||t==="dim"||t==="terminal"||(!lt&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");if(t==="dim"||t==="terminal"||t==="paper"||t==="contrast")document.documentElement.setAttribute("data-tone",t);</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbbf24'/><stop offset='.55' stop-color='%23f97316'/><stop offset='1' stop-color='%23ef4444'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(%23g)'/><g fill='none' stroke='%23fff' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'><circle cx='190' cy='256' r='74'/><path d='M264 256h176M382 256v62M440 256v50'/></g></svg>">
 <style>
@@ -124,8 +124,7 @@ code { font-family: var(--mono); font-size: 0.92em; background: var(--panel-sunk
 .menu-theme-lbl { display: flex; align-items: center; gap: 0.65rem; font-family: var(--sans); font-size: 0.9rem; font-weight: 500; color: var(--ink); }
 .menu-theme-lbl svg { width: 17px; height: 17px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; color: var(--ink-soft); }
 .menu-theme-lbl svg .half { fill: currentColor; stroke: none; }
-.menu-theme .theme-pick { display: grid; grid-template-columns: repeat(3, 1fr); }
-.menu-theme .theme-pick .mode-btn:last-child { grid-column: 1 / -1; } /* High contrast gets the full bottom row */
+.menu-theme .theme-pick { display: grid; grid-template-columns: repeat(3, auto); } /* light themes above, dark themes below */
 .menu-theme .theme-pick .mode-btn { padding: 0.3rem 0.4rem; font-size: 0.8rem; white-space: nowrap; }
 @media (pointer: coarse) { .menu-item { padding: 0.75rem 0.8rem; font-size: 0.95rem; } }
 
@@ -660,62 +659,62 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 :root[data-tone="dim"] .modal-card { background: var(--panel); }
 :root[data-tone="dim"] .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
 :root[data-tone="dim"] .tipbox { background: #18181b; }
-/* Terminal theme: the dark theme (data-theme="dark") with data-tone="terminal". An amber-phosphor screen: amber text on warm
-   near-black, monospace everywhere, square corners, buttons drawn as inverted amber blocks, a soft glow on the title and faint
+/* Terminal theme: the dark theme (data-theme="dark") with data-tone="terminal". A green-phosphor screen: bright green text on
+   near-black, monospace everywhere, square corners, buttons drawn as inverted green blocks, a soft glow on the title and faint
    scanlines. Every text colour keeps at least 5:1 contrast. */
 :root[data-tone="terminal"] {
-  --bg: #0a0704;
-  --bg-grad: radial-gradient(ellipse 90% 70% at 50% 35%, rgba(255,176,0,0.05), rgba(10,7,4,0) 70%);
-  --ink: #ffb000;
-  --ink-soft: #d99a1e;
-  --ink-faint: #b58628;
-  --panel: #120c05;
-  --panel-sunk: #0e0904;
-  --line: rgba(255,176,0,0.28);
-  --line-soft: rgba(255,176,0,0.13);
-  --term-bg: #0e0904;
-  --term-text: #ffc23d;
-  --term-dim: #b8862a;
-  --term-hex: #ffd27a;
-  --term-line: rgba(255,176,0,0.28);
-  --accent: #ffb000;
-  --accent-ink: #ffb000;
-  --accent-wash: rgba(255,176,0,0.12);
-  --danger: #ff6347;
-  --danger-wash: rgba(255,99,71,0.12);
-  --ok: #a3e635;
-  --ok-wash: rgba(163,230,53,0.10);
-  --on-accent: #0a0704;
-  --on-ink: #0a0704;
-  --grad: linear-gradient(#ffb000, #ffb000);
+  --bg: #050a06;
+  --bg-grad: radial-gradient(ellipse 90% 70% at 50% 35%, rgba(51,255,102,0.05), rgba(5,10,6,0) 70%);
+  --ink: #33ff66;
+  --ink-soft: #2ad655;
+  --ink-faint: #25a847;
+  --panel: #08110a;
+  --panel-sunk: #060d08;
+  --line: rgba(51,255,102,0.28);
+  --line-soft: rgba(51,255,102,0.13);
+  --term-bg: #060d08;
+  --term-text: #66ff8c;
+  --term-dim: #33ad57;
+  --term-hex: #b3ffc6;
+  --term-line: rgba(51,255,102,0.28);
+  --accent: #33ff66;
+  --accent-ink: #33ff66;
+  --accent-wash: rgba(51,255,102,0.12);
+  --danger: #ff5f56;
+  --danger-wash: rgba(255,95,86,0.12);
+  --ok: #5eead4;
+  --ok-wash: rgba(94,234,212,0.10);
+  --on-accent: #050a06;
+  --on-ink: #050a06;
+  --grad: linear-gradient(#33ff66, #33ff66);
   --shadow: none;
-  --shadow-lift: 0 0 0 1px rgba(255,176,0,0.28), 0 18px 40px -18px rgba(0,0,0,.9);
+  --shadow-lift: 0 0 0 1px rgba(51,255,102,0.28), 0 18px 40px -18px rgba(0,0,0,.9);
   --radius: 0; --radius-sm: 0; --radius-xs: 0; --pill: 0;
   --sans: var(--mono);
   --display: var(--mono);
 }
 /* scanlines sit over the page and menu but under the QR and print windows (z-index 40), so a code always scans clean */
 :root[data-tone="terminal"] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 35; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0.16) 0 1px, transparent 1px 3px); }
-:root[data-tone="terminal"] ::selection { background: #ffb000; color: #0a0704; }
-:root[data-tone="terminal"] input, :root[data-tone="terminal"] textarea, :root[data-tone="terminal"] [contenteditable] { caret-color: #ffb000; }
-:root[data-tone="terminal"] #kpGrad stop:nth-child(1) { stop-color: #ffc94d; }
-:root[data-tone="terminal"] #kpGrad stop:nth-child(2) { stop-color: #ffb000; }
-:root[data-tone="terminal"] #kpGrad stop:nth-child(3) { stop-color: #e08e00; }
-:root[data-tone="terminal"] .brandmark svg { filter: drop-shadow(0 0 18px rgba(255,176,0,.45)); }
-:root[data-tone="terminal"] .brandmark svg g { stroke: #0a0704; }
-:root[data-tone="terminal"] h1 { filter: drop-shadow(0 0 10px rgba(255,176,0,.45)); letter-spacing: -0.02em; }
-:root[data-tone="terminal"] h1 .op .path { background-image: linear-gradient(#ffd27a, #ffd27a); }
-:root[data-tone="terminal"] h1 .op .key, :root[data-tone="terminal"] .foot-brand .fb-name .op .key { background-image: linear-gradient(#ffb000, #ffb000); }
+:root[data-tone="terminal"] ::selection { background: #33ff66; color: #050a06; }
+:root[data-tone="terminal"] input, :root[data-tone="terminal"] textarea, :root[data-tone="terminal"] [contenteditable] { caret-color: #33ff66; }
+:root[data-tone="terminal"] #kpGrad stop:nth-child(1) { stop-color: #7dff9e; }
+:root[data-tone="terminal"] #kpGrad stop:nth-child(2) { stop-color: #33ff66; }
+:root[data-tone="terminal"] #kpGrad stop:nth-child(3) { stop-color: #12c94a; }
+:root[data-tone="terminal"] .brandmark svg { filter: drop-shadow(0 0 18px rgba(51,255,102,.45)); }
+:root[data-tone="terminal"] .brandmark svg g { stroke: #050a06; }
+:root[data-tone="terminal"] h1 { filter: drop-shadow(0 0 10px rgba(51,255,102,.45)); letter-spacing: -0.02em; }
+:root[data-tone="terminal"] h1 .op .path { background-image: linear-gradient(#b3ffc6, #b3ffc6); }
+:root[data-tone="terminal"] h1 .op .key, :root[data-tone="terminal"] .foot-brand .fb-name .op .key { background-image: linear-gradient(#33ff66, #33ff66); }
 :root[data-tone="terminal"] .console { backdrop-filter: none; }
-:root[data-tone="terminal"] .console-bar { background: rgba(255,176,0,0.05); }
-:root[data-tone="terminal"] .console-bar .n, :root[data-tone="terminal"] .mode-btn[aria-pressed="true"], :root[data-tone="terminal"] .btn.primary { color: #0a0704; }
+:root[data-tone="terminal"] .console-bar { background: rgba(51,255,102,0.05); }
+:root[data-tone="terminal"] .console-bar .n, :root[data-tone="terminal"] .mode-btn[aria-pressed="true"], :root[data-tone="terminal"] .btn.primary { color: #050a06; }
 :root[data-tone="terminal"] .menu-panel, :root[data-tone="terminal"] .menu-btn, :root[data-tone="terminal"] .modal-card { background: var(--panel); border-color: var(--line); }
-:root[data-tone="terminal"] .tipbox { background: #0a0704; color: #ffc23d; border: 1px solid #ffb000; }
-:root[data-tone="terminal"] .tipbox strong { color: #ffd27a; }
+:root[data-tone="terminal"] .tipbox { background: #050a06; color: #66ff8c; border: 1px solid #33ff66; }
+:root[data-tone="terminal"] .tipbox strong { color: #b3ffc6; }
 :root[data-tone="terminal"] .barbtn, :root[data-tone="terminal"] .chip { border-color: var(--line); }
-:root[data-tone="terminal"] .barbtn:hover, :root[data-tone="terminal"] .chip:hover { border-color: #ffb000; color: #ffb000; }
-:root[data-tone="terminal"] .barbtn[aria-pressed="true"], :root[data-tone="terminal"] .chip[aria-pressed="true"] { background: #ffb000; border-color: #ffb000; color: #0a0704; }
-:root[data-tone="terminal"] input[type="text"], :root[data-tone="terminal"] input[type="number"], :root[data-tone="terminal"] select, :root[data-tone="terminal"] textarea, :root[data-tone="terminal"] .gen-strip select, :root[data-tone="terminal"] .gen-strip input { background-color: #0e0904; border-color: var(--line); }
+:root[data-tone="terminal"] .barbtn:hover, :root[data-tone="terminal"] .chip:hover { border-color: #33ff66; color: #33ff66; }
+:root[data-tone="terminal"] .barbtn[aria-pressed="true"], :root[data-tone="terminal"] .chip[aria-pressed="true"] { background: #33ff66; border-color: #33ff66; color: #050a06; }
+:root[data-tone="terminal"] input[type="text"], :root[data-tone="terminal"] input[type="number"], :root[data-tone="terminal"] select, :root[data-tone="terminal"] textarea, :root[data-tone="terminal"] .gen-strip select, :root[data-tone="terminal"] .gen-strip input { background-color: #060d08; border-color: var(--line); }
 @media print { :root[data-tone="terminal"] body::after { display: none; } }
 
 /* Paper theme: the light theme (data-theme="light", so every light rule above applies) with data-tone="paper". Warm cream
@@ -817,7 +816,7 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
       <button class="menu-item" id="tipsBtn" type="button" aria-pressed="true"><span class="mi-q" aria-hidden="true">?</span><span>Tooltips on</span></button>
       <div class="menu-theme" role="group" aria-labelledby="themeLbl">
         <span class="menu-theme-lbl" id="themeLbl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="half" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>Theme</span>
-        <div class="mode-toggle theme-pick" id="themePick"><button type="button" class="mode-btn" data-mode="system" aria-pressed="false">System</button><button type="button" class="mode-btn" data-mode="light" aria-pressed="false">Light</button><button type="button" class="mode-btn" data-mode="dark" aria-pressed="false">Dark</button><button type="button" class="mode-btn" data-mode="paper" aria-pressed="false">Paper</button><button type="button" class="mode-btn" data-mode="dim" aria-pressed="false">Dim</button><button type="button" class="mode-btn" data-mode="terminal" aria-pressed="false">Terminal</button><button type="button" class="mode-btn" data-mode="contrast" aria-pressed="false">High contrast</button></div>
+        <div class="mode-toggle theme-pick" id="themePick"><button type="button" class="mode-btn" data-mode="light" aria-pressed="false">Light</button><button type="button" class="mode-btn" data-mode="paper" aria-pressed="false">Paper</button><button type="button" class="mode-btn" data-mode="contrast" aria-pressed="false">High contrast</button><button type="button" class="mode-btn" data-mode="dark" aria-pressed="false">Dark</button><button type="button" class="mode-btn" data-mode="dim" aria-pressed="false">Dim</button><button type="button" class="mode-btn" data-mode="terminal" aria-pressed="false">Terminal</button></div>
       </div>
       <a class="menu-item" href="#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span>Download</span></a>
       <a class="menu-item" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Back to top</span></a>
@@ -22047,10 +22046,11 @@ function detectLang(words) {
 
 /* ---------------- chrome ---------------- */
 /* ---------------- top-right menu ---------------- */
-/* theme: "system" is the default and follows the computer live; the menu's picker chooses any of THEMES.
+/* theme: until one is picked, the page follows the computer's light or dark setting live, and the picker lights Light or Dark
+   to match; picking any theme in the menu saves it.
    Dim and Terminal are the dark theme with data-tone="dim" or "terminal"; Paper and High contrast are the light theme with data-tone="paper" or "contrast". */
 const themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-const THEMES = ['system', 'light', 'dark', 'paper', 'dim', 'terminal', 'contrast'];
+const THEMES = ['light', 'paper', 'contrast', 'dark', 'dim', 'terminal'];
 const TONES = { dim: 'dark', terminal: 'dark', paper: 'light', contrast: 'light' }; // each variant and the theme it builds on
 function themeMode() { try { const s = localStorage.getItem('keypath-theme'); return THEMES.includes(s) ? s : 'system'; } catch (e) { return 'system'; } }
 function applyTheme(mode) {
@@ -22059,12 +22059,13 @@ function applyTheme(mode) {
   const dark = base === 'dark' || (base === 'system' && (location.protocol === 'file:' || (themeMedia && themeMedia.matches)));
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   if (TONES[mode]) document.documentElement.setAttribute('data-tone', mode); else document.documentElement.removeAttribute('data-tone');
-  for (const b of $('themePick').querySelectorAll('.mode-btn')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  const shown = mode === 'system' ? (dark ? 'dark' : 'light') : mode; // following the computer: light up the theme it resolved to
+  for (const b of $('themePick').querySelectorAll('.mode-btn')) b.setAttribute('aria-pressed', String(b.dataset.mode === shown));
 }
 $('themePick').addEventListener('click', (e) => {
   const b = e.target.closest('.mode-btn'); if (!b) return;
   const mode = b.dataset.mode;
-  try { if (mode === 'system') localStorage.removeItem('keypath-theme'); else localStorage.setItem('keypath-theme', mode); } catch (e2) {}
+  try { localStorage.setItem('keypath-theme', mode); } catch (e2) {}
   applyTheme(mode);
 });
 if (themeMedia && themeMedia.addEventListener) themeMedia.addEventListener('change', () => { if (themeMode() === 'system') applyTheme('system'); });

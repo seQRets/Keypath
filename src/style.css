@@ -111,8 +111,7 @@ code { font-family: var(--mono); font-size: 0.92em; background: var(--panel-sunk
 .menu-theme-lbl { display: flex; align-items: center; gap: 0.65rem; font-family: var(--sans); font-size: 0.9rem; font-weight: 500; color: var(--ink); }
 .menu-theme-lbl svg { width: 17px; height: 17px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; color: var(--ink-soft); }
 .menu-theme-lbl svg .half { fill: currentColor; stroke: none; }
-.menu-theme .theme-pick { display: grid; grid-template-columns: repeat(3, 1fr); }
-.menu-theme .theme-pick .mode-btn:last-child { grid-column: 1 / -1; } /* High contrast gets the full bottom row */
+.menu-theme .theme-pick { display: grid; grid-template-columns: repeat(3, auto); } /* light themes above, dark themes below */
 .menu-theme .theme-pick .mode-btn { padding: 0.3rem 0.4rem; font-size: 0.8rem; white-space: nowrap; }
 @media (pointer: coarse) { .menu-item { padding: 0.75rem 0.8rem; font-size: 0.95rem; } }
 
@@ -647,62 +646,62 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 :root[data-tone="dim"] .modal-card { background: var(--panel); }
 :root[data-tone="dim"] .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
 :root[data-tone="dim"] .tipbox { background: #18181b; }
-/* Terminal theme: the dark theme (data-theme="dark") with data-tone="terminal". An amber-phosphor screen: amber text on warm
-   near-black, monospace everywhere, square corners, buttons drawn as inverted amber blocks, a soft glow on the title and faint
+/* Terminal theme: the dark theme (data-theme="dark") with data-tone="terminal". A green-phosphor screen: bright green text on
+   near-black, monospace everywhere, square corners, buttons drawn as inverted green blocks, a soft glow on the title and faint
    scanlines. Every text colour keeps at least 5:1 contrast. */
 :root[data-tone="terminal"] {
-  --bg: #0a0704;
-  --bg-grad: radial-gradient(ellipse 90% 70% at 50% 35%, rgba(255,176,0,0.05), rgba(10,7,4,0) 70%);
-  --ink: #ffb000;
-  --ink-soft: #d99a1e;
-  --ink-faint: #b58628;
-  --panel: #120c05;
-  --panel-sunk: #0e0904;
-  --line: rgba(255,176,0,0.28);
-  --line-soft: rgba(255,176,0,0.13);
-  --term-bg: #0e0904;
-  --term-text: #ffc23d;
-  --term-dim: #b8862a;
-  --term-hex: #ffd27a;
-  --term-line: rgba(255,176,0,0.28);
-  --accent: #ffb000;
-  --accent-ink: #ffb000;
-  --accent-wash: rgba(255,176,0,0.12);
-  --danger: #ff6347;
-  --danger-wash: rgba(255,99,71,0.12);
-  --ok: #a3e635;
-  --ok-wash: rgba(163,230,53,0.10);
-  --on-accent: #0a0704;
-  --on-ink: #0a0704;
-  --grad: linear-gradient(#ffb000, #ffb000);
+  --bg: #050a06;
+  --bg-grad: radial-gradient(ellipse 90% 70% at 50% 35%, rgba(51,255,102,0.05), rgba(5,10,6,0) 70%);
+  --ink: #33ff66;
+  --ink-soft: #2ad655;
+  --ink-faint: #25a847;
+  --panel: #08110a;
+  --panel-sunk: #060d08;
+  --line: rgba(51,255,102,0.28);
+  --line-soft: rgba(51,255,102,0.13);
+  --term-bg: #060d08;
+  --term-text: #66ff8c;
+  --term-dim: #33ad57;
+  --term-hex: #b3ffc6;
+  --term-line: rgba(51,255,102,0.28);
+  --accent: #33ff66;
+  --accent-ink: #33ff66;
+  --accent-wash: rgba(51,255,102,0.12);
+  --danger: #ff5f56;
+  --danger-wash: rgba(255,95,86,0.12);
+  --ok: #5eead4;
+  --ok-wash: rgba(94,234,212,0.10);
+  --on-accent: #050a06;
+  --on-ink: #050a06;
+  --grad: linear-gradient(#33ff66, #33ff66);
   --shadow: none;
-  --shadow-lift: 0 0 0 1px rgba(255,176,0,0.28), 0 18px 40px -18px rgba(0,0,0,.9);
+  --shadow-lift: 0 0 0 1px rgba(51,255,102,0.28), 0 18px 40px -18px rgba(0,0,0,.9);
   --radius: 0; --radius-sm: 0; --radius-xs: 0; --pill: 0;
   --sans: var(--mono);
   --display: var(--mono);
 }
 /* scanlines sit over the page and menu but under the QR and print windows (z-index 40), so a code always scans clean */
 :root[data-tone="terminal"] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 35; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0.16) 0 1px, transparent 1px 3px); }
-:root[data-tone="terminal"] ::selection { background: #ffb000; color: #0a0704; }
-:root[data-tone="terminal"] input, :root[data-tone="terminal"] textarea, :root[data-tone="terminal"] [contenteditable] { caret-color: #ffb000; }
-:root[data-tone="terminal"] #kpGrad stop:nth-child(1) { stop-color: #ffc94d; }
-:root[data-tone="terminal"] #kpGrad stop:nth-child(2) { stop-color: #ffb000; }
-:root[data-tone="terminal"] #kpGrad stop:nth-child(3) { stop-color: #e08e00; }
-:root[data-tone="terminal"] .brandmark svg { filter: drop-shadow(0 0 18px rgba(255,176,0,.45)); }
-:root[data-tone="terminal"] .brandmark svg g { stroke: #0a0704; }
-:root[data-tone="terminal"] h1 { filter: drop-shadow(0 0 10px rgba(255,176,0,.45)); letter-spacing: -0.02em; }
-:root[data-tone="terminal"] h1 .op .path { background-image: linear-gradient(#ffd27a, #ffd27a); }
-:root[data-tone="terminal"] h1 .op .key, :root[data-tone="terminal"] .foot-brand .fb-name .op .key { background-image: linear-gradient(#ffb000, #ffb000); }
+:root[data-tone="terminal"] ::selection { background: #33ff66; color: #050a06; }
+:root[data-tone="terminal"] input, :root[data-tone="terminal"] textarea, :root[data-tone="terminal"] [contenteditable] { caret-color: #33ff66; }
+:root[data-tone="terminal"] #kpGrad stop:nth-child(1) { stop-color: #7dff9e; }
+:root[data-tone="terminal"] #kpGrad stop:nth-child(2) { stop-color: #33ff66; }
+:root[data-tone="terminal"] #kpGrad stop:nth-child(3) { stop-color: #12c94a; }
+:root[data-tone="terminal"] .brandmark svg { filter: drop-shadow(0 0 18px rgba(51,255,102,.45)); }
+:root[data-tone="terminal"] .brandmark svg g { stroke: #050a06; }
+:root[data-tone="terminal"] h1 { filter: drop-shadow(0 0 10px rgba(51,255,102,.45)); letter-spacing: -0.02em; }
+:root[data-tone="terminal"] h1 .op .path { background-image: linear-gradient(#b3ffc6, #b3ffc6); }
+:root[data-tone="terminal"] h1 .op .key, :root[data-tone="terminal"] .foot-brand .fb-name .op .key { background-image: linear-gradient(#33ff66, #33ff66); }
 :root[data-tone="terminal"] .console { backdrop-filter: none; }
-:root[data-tone="terminal"] .console-bar { background: rgba(255,176,0,0.05); }
-:root[data-tone="terminal"] .console-bar .n, :root[data-tone="terminal"] .mode-btn[aria-pressed="true"], :root[data-tone="terminal"] .btn.primary { color: #0a0704; }
+:root[data-tone="terminal"] .console-bar { background: rgba(51,255,102,0.05); }
+:root[data-tone="terminal"] .console-bar .n, :root[data-tone="terminal"] .mode-btn[aria-pressed="true"], :root[data-tone="terminal"] .btn.primary { color: #050a06; }
 :root[data-tone="terminal"] .menu-panel, :root[data-tone="terminal"] .menu-btn, :root[data-tone="terminal"] .modal-card { background: var(--panel); border-color: var(--line); }
-:root[data-tone="terminal"] .tipbox { background: #0a0704; color: #ffc23d; border: 1px solid #ffb000; }
-:root[data-tone="terminal"] .tipbox strong { color: #ffd27a; }
+:root[data-tone="terminal"] .tipbox { background: #050a06; color: #66ff8c; border: 1px solid #33ff66; }
+:root[data-tone="terminal"] .tipbox strong { color: #b3ffc6; }
 :root[data-tone="terminal"] .barbtn, :root[data-tone="terminal"] .chip { border-color: var(--line); }
-:root[data-tone="terminal"] .barbtn:hover, :root[data-tone="terminal"] .chip:hover { border-color: #ffb000; color: #ffb000; }
-:root[data-tone="terminal"] .barbtn[aria-pressed="true"], :root[data-tone="terminal"] .chip[aria-pressed="true"] { background: #ffb000; border-color: #ffb000; color: #0a0704; }
-:root[data-tone="terminal"] input[type="text"], :root[data-tone="terminal"] input[type="number"], :root[data-tone="terminal"] select, :root[data-tone="terminal"] textarea, :root[data-tone="terminal"] .gen-strip select, :root[data-tone="terminal"] .gen-strip input { background-color: #0e0904; border-color: var(--line); }
+:root[data-tone="terminal"] .barbtn:hover, :root[data-tone="terminal"] .chip:hover { border-color: #33ff66; color: #33ff66; }
+:root[data-tone="terminal"] .barbtn[aria-pressed="true"], :root[data-tone="terminal"] .chip[aria-pressed="true"] { background: #33ff66; border-color: #33ff66; color: #050a06; }
+:root[data-tone="terminal"] input[type="text"], :root[data-tone="terminal"] input[type="number"], :root[data-tone="terminal"] select, :root[data-tone="terminal"] textarea, :root[data-tone="terminal"] .gen-strip select, :root[data-tone="terminal"] .gen-strip input { background-color: #060d08; border-color: var(--line); }
 @media print { :root[data-tone="terminal"] body::after { display: none; } }
 
 /* Paper theme: the light theme (data-theme="light", so every light rule above applies) with data-tone="paper". Warm cream
