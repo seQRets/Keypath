@@ -1,5 +1,7 @@
-# Publishes the committed dist/ folder to GitHub Pages. No build step runs in CI:
-# what is served is exactly the reviewed file whose SHA-256 is committed alongside it.
+# Publishes the committed dist/ folder to GitHub Pages. What is served is exactly the reviewed file whose SHA-256 is committed
+# alongside it; before it is published, CI rebuilds it from src/ and runs the tests, and refuses to deploy if the committed
+# file differs from that build (a stale or hand-edited dist/ never goes live).
+# Actions are pinned to full commit SHAs (the version each SHA was taken from is in the comment).
 name: Deploy to GitHub Pages
 on:
   push:
@@ -7,22 +9,39 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Rebuild from src/ and run the tests
+        run: npm test
+      - name: The committed dist/ must be exactly that build
+        run: git diff --exit-code dist
+      - name: The committed hash must match the committed file
+        run: cd dist && sha256sum -c SHA256SUMS.txt
   deploy:
+    needs: verify
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: dist
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

@@ -1,23 +1,14 @@
 (() => {
 'use strict';
-const { bip39, wordlists, HDKey, secp256k1, schnorr, sha256, sha512, hmac, base58check, bech32, bech32m, hex, slip39, encodeQR, multisig } = BTC;
-const hash160 = BTC.hash160;
+const { bip39, wordlists, HDKey, sha256, hex, slip39, encodeQR, multisig, keys } = BTC;
+// one copy of every key, path, address and descriptor helper, shared with the multisig module and the tests (src/keys.js)
+const { H, MAX_INDEX, NETS, uint31, pathToString, pathToDesc, parsePath, deriveIdx, serExt, fpHex, seedQrPayload, seedQrSupported } = keys;
 const $ = (id) => document.getElementById(id);
-const H = 0x80000000;
 const nfkd = (s) => s.normalize('NFKD');
-const concat = (...arrs) => { const out = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };
-const bytesToBig = (b) => BigInt('0x' + hex.encode(b));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------------- networks ---------------- */
-const NETS = {
-  mainnet: { name: 'Bitcoin mainnet', coin: 0, p2pkh: 0x00, p2sh: 0x05, hrp: 'bc', wif: 0x80,
-    xprv: 0x0488ade4, xpub: 0x0488b21e, yprv: 0x049d7878, ypub: 0x049d7cb2, zprv: 0x04b2430c, zpub: 0x04b24746,
-    slip: { bip49: ['yprv', 'ypub'], bip84: ['zprv', 'zpub'] } },
-  testnet: { name: 'Bitcoin testnet / signet', coin: 1, p2pkh: 0x6f, p2sh: 0xc4, hrp: 'tb', wif: 0xef,
-    xprv: 0x04358394, xpub: 0x043587cf, yprv: 0x044a4e28, ypub: 0x044a5262, zprv: 0x045f18bc, zpub: 0x045f1cf6,
-    slip: { bip49: ['uprv', 'upub'], bip84: ['vprv', 'vpub'] } },
-};
+// every extended-key version this page reads: plain and SLIP-132 single-key prefixes, then the multisig ones
 const VERSION_TABLE = [];
 for (const [netName, n] of Object.entries(NETS)) for (const [prv, pub] of [['xprv', 'xpub'], ['yprv', 'ypub'], ['zprv', 'zpub']]) VERSION_TABLE.push({ net: netName, private: n[prv], public: n[pub] });
 for (const [netName, m] of Object.entries(multisig.MS_VERSIONS)) for (const v of Object.values(m)) VERSION_TABLE.push({ net: netName, private: v.prv, public: v.pub });
@@ -31,8 +22,6 @@ const TABS = {
   master: { purpose: null, script: null, help: 'The key at the top of the key tree. Some services, like BitGo, ask for its xpub when you supply your own backup key. Share it only for a seed used for nothing else.' },
   custom: { purpose: null, script: null, help: 'Any BIP32 path with any script type, covering the original tool\'s BIP32 and BIP141 tabs.' },
 };
-const SCRIPT_NAMES = { p2pkh: 'P2PKH (legacy)', 'p2sh-p2wpkh': 'P2WPKH in P2SH', p2wpkh: 'P2WPKH (native SegWit)', p2tr: 'P2TR (Taproot)', multisig: 'multisig cosigner key' };
-const BIP85_LANG = { english: 0, japanese: 1, korean: 2, spanish: 3, simplifiedChinese: 4, traditionalChinese: 5, french: 6, italian: 7, czech: 8, portuguese: 9 };
 
 /* ---------------- state ---------------- */
 const S = {
@@ -42,13 +31,14 @@ const S = {
   tab: 'bip84', account: 0, change: 0, coin: 0, customPath: "m/0'/0", customScript: 'p2wpkh', slip132: false, origin: false,
   pathNode: null, pathIndices: null, script: 'p2wpkh',
   hardened: false, start: 0, count: 10, rows: [], renderToken: 0,
+  shRecovered: null, // { phrase } from the Shamir recover panel, ready for "Use this phrase"
 };
 const net = () => NETS[S.net];
 
 /* ---------------- small utils ---------------- */
 let toastTimer;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1400); }
-let clipTimer = null;
+let clipTimer = null, clipPending = null; // clipPending: { text, due } while a copied secret still has to be cleared
 // Secrets are cleared from the clipboard after 60 s, the way password managers do.
 // The clipboard is read back only where reading is already allowed, so the clear never raises a permission prompt;
 // elsewhere it cannot be checked, and the secret is assumed to still be there.
@@ -56,10 +46,22 @@ async function clipboardStillHolds(text) {
   try { const p = await navigator.permissions.query({ name: 'clipboard-read' }); if (p.state === 'granted') return (await navigator.clipboard.readText()) === text; } catch (e) {}
   return true;
 }
+// Browsers refuse clipboard writes while the page is not focused, and some only allow them right after a click or key press,
+// which is exactly the moment a secret is being pasted into another app. A refused clear stays pending and is retried the
+// next time the page is focused, shown or used, until it succeeds.
+async function clipboardClearNow() {
+  if (!clipPending || Date.now() < clipPending.due) return;
+  const p = clipPending;
+  try { if (await clipboardStillHolds(p.text)) await navigator.clipboard.writeText(' '); if (clipPending === p) clipPending = null; } catch (e) {}
+}
 function scheduleClipboardClear(text) {
   clearTimeout(clipTimer);
-  clipTimer = setTimeout(async () => { clipTimer = null; try { if (await clipboardStillHolds(text)) await navigator.clipboard.writeText(' '); } catch (e) {} }, 60000);
+  clipPending = { text, due: Date.now() + 60000 };
+  clipTimer = setTimeout(() => { clipTimer = null; clipboardClearNow(); }, 60000);
 }
+for (const ev of ['focus', 'pointerdown', 'keydown']) addEventListener(ev, clipboardClearNow, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) clipboardClearNow(); });
+const CLIP_NOTE = 'the clipboard clears after 60 s, once this page has focus';
 async function writeClipboard(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
   try { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
@@ -68,7 +70,7 @@ async function copyText(text, secret = false) {
   if (!text) return false;
   const ok = await writeClipboard(text);
   // a later copy of anything replaces the secret on the clipboard, so its pending clear is dropped and cannot wipe the new value
-  if (ok) { if (secret) scheduleClipboardClear(text); else { clearTimeout(clipTimer); clipTimer = null; } }
+  if (ok) { if (secret) scheduleClipboardClear(text); else { clearTimeout(clipTimer); clipTimer = null; clipPending = null; } }
   return ok;
 }
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
@@ -84,82 +86,12 @@ function setBox(id, value, opts = {}) {
 function setMeter(id, html) { $(id).innerHTML = html; }
 const count = (txt, cls = '') => `<span class="count ${cls}">${esc(txt)}</span>`;
 const note = (txt) => `<span class="meter-note">${esc(txt)}</span>`;
-const fpHex = (node) => node.fingerprint.toString(16).padStart(8, '0');
-// A BIP32 index typed into a number box: a whole number from 0 to 2^31 - 1 (an empty box counts as 0), otherwise null.
-// Anything else would silently change the path: -1 + H is the unhardened 2147483647, and 2^31 + H overflows.
-const MAX_INDEX = H - 1;
-const uint31 = (v) => { const n = Number(String(v).trim() || 0); return Number.isInteger(n) && n >= 0 && n <= MAX_INDEX ? n : null; };
 const INDEX_ERR = `Use a whole number from 0 to ${MAX_INDEX}.`;
-const toH = (i) => (i >= H ? (i - H) + "'" : String(i));
-const pathToString = (idx) => 'm' + idx.map((i) => '/' + toH(i)).join('');
-const pathToDesc = (idx) => idx.map((i) => '/' + (i >= H ? (i - H) + 'h' : i)).join('');
 
-/* ---------------- keys & addresses ---------------- */
-function serExt(node, version, priv) {
-  if (priv && !node.privateKey) return null;
-  const b = new Uint8Array(78); const dv = new DataView(b.buffer);
-  dv.setUint32(0, version); b[4] = node.depth; dv.setUint32(5, node.parentFingerprint); dv.setUint32(9, node.index);
-  b.set(node.chainCode, 13);
-  if (priv) { b[45] = 0; b.set(node.privateKey, 46); } else b.set(node.publicKey, 45);
-  return base58check.encode(b);
-}
-function wif(priv, n = net()) { return base58check.encode(concat(new Uint8Array([n.wif]), priv, new Uint8Array([1]))); }
-function taprootOutputKey(pub) {
-  const x = pub.slice(1);
-  const P = schnorr.utils.lift_x(bytesToBig(x));
-  const t = schnorr.utils.taggedHash('TapTweak', x);
-  const Q = P.add(secp256k1.Point.BASE.multiply(bytesToBig(t)));
-  return schnorr.utils.pointToBytes(Q);
-}
-function address(pub, script, n = net()) {
-  switch (script) {
-    case 'p2pkh': return base58check.encode(concat(new Uint8Array([n.p2pkh]), hash160(pub)));
-    case 'p2sh-p2wpkh': return base58check.encode(concat(new Uint8Array([n.p2sh]), hash160(concat(new Uint8Array([0x00, 0x14]), hash160(pub)))));
-    case 'p2wpkh': return bech32.encode(n.hrp, [0, ...bech32.toWords(hash160(pub))]);
-    case 'p2tr': return bech32m.encode(n.hrp, [1, ...bech32m.toWords(taprootOutputKey(pub))]);
-  }
-  throw new Error('unknown script ' + script);
-}
-function parsePath(str) {
-  const s = str.trim().replace(/\s+/g, '');
-  if (!/^m(\/\d+['hH]?)*\/?$/.test(s)) return null;
-  const out = [];
-  for (const p of s.split('/').slice(1).filter(Boolean)) {
-    const hard = /['hH]$/.test(p); const n = parseInt(p, 10);
-    if (!Number.isFinite(n) || n >= H) return null;
-    out.push(hard ? n + H : n);
-  }
-  return out;
-}
-function deriveIdx(node, idx) { let n = node; for (const i of idx) n = n.deriveChild(i); return n; }
-
-/* descriptor checksum (Bitcoin Core) */
-const INPUT_CHARSET = "0123456789()[],'/*abcdefgh@:$%{}IJKLMNOPQRSTUVWXYZ&+-.;<=>?!^_|~ijklmnopqrstuvwxyzABCDEFGH`#\"\\ ";
-const CHECKSUM_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
-function descPolymod(c, val) {
-  const c0 = c >> 35n;
-  c = ((c & 0x7ffffffffn) << 5n) ^ BigInt(val);
-  if (c0 & 1n) c ^= 0xf5dee51989n; if (c0 & 2n) c ^= 0xa9fdca3312n; if (c0 & 4n) c ^= 0x1bab10e32dn; if (c0 & 8n) c ^= 0x3706b1677an; if (c0 & 16n) c ^= 0x644d626ffdn;
-  return c;
-}
-function descChecksum(s) {
-  let c = 1n, cls = 0, clscount = 0;
-  for (const ch of s) {
-    const pos = INPUT_CHARSET.indexOf(ch); if (pos < 0) return '';
-    c = descPolymod(c, pos & 31); cls = cls * 3 + (pos >> 5);
-    if (++clscount === 3) { c = descPolymod(c, cls); cls = 0; clscount = 0; }
-  }
-  if (clscount > 0) c = descPolymod(c, cls);
-  for (let j = 0; j < 8; j++) c = descPolymod(c, 0);
-  c ^= 1n;
-  let ret = ''; for (let j = 0; j < 8; j++) ret += CHECKSUM_CHARSET[Number((c >> (5n * BigInt(7 - j))) & 31n)];
-  return ret;
-}
-function descriptor(script, originFp, originPath, xpub, tail) {
-  const key = `[${originFp}${originPath}]${xpub}${tail}`;
-  const inner = { p2pkh: `pkh(${key})`, 'p2sh-p2wpkh': `sh(wpkh(${key}))`, p2wpkh: `wpkh(${key})`, p2tr: `tr(${key})` }[script];
-  return inner + '#' + descChecksum(inner);
-}
+/* ---------------- keys & addresses (src/keys.js), on the selected network unless one is given ---------------- */
+const address = (pub, script, n = net()) => keys.address(pub, script, n);
+const wif = (priv, n = net()) => keys.wif(priv, n);
+const descriptor = keys.descriptor;
 
 /* ---------------- wordlists ---------------- */
 const wordSets = {};
@@ -223,17 +155,17 @@ $('clearBtn').addEventListener('click', () => {
   setHidden(false); toast('Everything on the page cleared'); // nothing private is left, so the blur comes off too
 });
 $('warnMore').addEventListener('click', () => { const open = $('warnDetail').hidden; $('warnDetail').hidden = !open; $('warnMore').setAttribute('aria-expanded', open); $('warnMore').textContent = open ? 'Show less' : 'Read more'; });
-$('network').addEventListener('change', () => { S.net = $('network').value; S.coin = net().coin; $('coin').value = S.coin; rebuildRoot(); });
+$('network').addEventListener('change', () => { S.net = $('network').value; S.coin = net().coin; $('coin').value = S.coin; slipUI(); rebuildRoot(); });
 document.addEventListener('click', async (e) => {
-  const btn = e.target.closest('.copy'); if (!btn) return;
+  const btn = e.target.closest('.copy[data-copy]'); if (!btn) return; // share and seed cards carry their own copy handler
   const el = $(btn.dataset.copy); const v = el.dataset.value || '';
   if (!v) return toast('Nothing to copy');
-  if (await copyText(v, el.classList.contains('secret'))) { btn.classList.add('done'); btn.textContent = 'copied'; setTimeout(() => { btn.classList.remove('done'); btn.textContent = 'copy'; }, 1100); if (el.classList.contains('secret')) toast('Copied · clipboard clears in 60 s'); }
+  if (await copyText(v, el.classList.contains('secret'))) { btn.classList.add('done'); btn.textContent = 'copied'; setTimeout(() => { btn.classList.remove('done'); btn.textContent = 'copy'; }, 1100); if (el.classList.contains('secret')) toast(`Copied · ${CLIP_NOTE}`); }
 });
 if (!(window.crypto && crypto.getRandomValues)) { $('rngWarn').classList.remove('hidden'); $('generateBtn').disabled = true; }
 
 /* ---------------- entropy: see src/entropy.js ---------------- */
-const { entropyFromString, entropyBits } = BTC.entropy;
+const { entropyFromString, entropyBits, fullBitsOf, fullBitsExact, oneDeck, moreEventsFor } = BTC.entropy;
 
 function crackTime(bits, events) {
   // Attacker who knows the method, trying every possibility at 1e10 guesses per second.
@@ -265,9 +197,9 @@ function checksumBits(entBytes) {
 // The entropy box stays readable while it is being typed; the moment it holds enough for a phrase, everything private
 // hides, and if the phrase disappears again (more words chosen, entropy edited) the page opens back up.
 function setMnemonicFromEntropy() {
-  const wasValid = S.phraseValid;
+  const wasValid = S.phraseValid, before = lastValidPhrase;
   setMnemonicFromEntropyInner();
-  if (S.phraseValid && !wasValid) setHidden(true);
+  if (isNewRealPhrase(wasValid, before)) setHidden(true);
   else if (!S.phraseValid && wasValid) setHidden(false);
 }
 function setMnemonicFromEntropyInner() {
@@ -282,13 +214,13 @@ function setMnemonicFromEntropyInner() {
   const r = entropyBits(e, lenSel);
   if (r.weak) {
     // A fixed word count with fewer real bits than it needs: no phrase until the threshold is reached, so nothing looks safer than it is.
-    const need = parseInt(lenSel, 10) * 32 / 3, more = Math.ceil((need - r.fullBits) / Math.log2(e.base.asInt));
+    const need = parseInt(lenSel, 10) * 32 / 3, more = moreEventsFor(e.base, need);
     renderEntropyDetails(e, null, `${r.fullBits} of the ${need} bits needed for ${lenSel} words: about ${more} more ${(e.base.str === 'card' ? 'card' : e.base.str === 'base 6 (dice)' ? 'roll' : 'event') + (more === 1 ? '' : 's')}.`);
     $('phrase').value = ''; onPhraseInput(true); return;
   }
   if (!r.entBytes) {
     const hashedOk = r.fullBits >= 128;
-    renderEntropyDetails(e, null, `Raw mode has ${r.bits.length} unbiased bits and needs 128 for 12 words: about ${r.needMore} more ${e.base.str === 'card' ? 'cards' : 'events'}.` + (hashedOk ? ` Or choose "12 words" above: hashing uses all ${Math.log2(e.base.asInt).toFixed(2)} bits per event and your ${r.fullBits} bits are already enough.` : ''));
+    renderEntropyDetails(e, null, `Raw mode has ${Math.min(r.bits.length, r.fullBits)} usable bits and needs 128 for 12 words: about ${r.needMore} more ${e.base.str === 'card' ? 'cards' : 'events'}.` + (hashedOk ? ` Or choose "12 words" above: hashing counts every bit of the input, and its ${r.fullBits} bits are already enough.` : ''));
     $('phrase').value = ''; onPhraseInput(true); return;
   }
   $('phrase').value = bip39.entropyToMnemonic(r.entBytes, wordlists[S.lang].words);
@@ -310,9 +242,9 @@ function renderEntropyDetails(e, entBytes, error) {
     ['Time to crack', crackTime(e.binaryStr.length, events), 'sans', 'crack'],
     ['Event count', events.length, '', 'events'],
     ['Entropy type', e.base.str, 'sans', 'etype'],
-    ['Bits per event', `${e.bitsPerEvent.toFixed(2)} unbiased (raw mode) · ${Math.log2(e.base.asInt).toFixed(2)} full (hashed)`, '', 'bitsper'],
-    ['Raw entropy words', Math.floor(e.binaryStr.length / 32) * 3, '', 'rawwords'],
-    ['Total bits', `${e.binaryStr.length} unbiased · ${Math.floor(events.length * Math.log2(e.base.asInt))} full`, '', 'totalbits'],
+    ['Bits per event', `${e.bitsPerEvent.toFixed(2)} unbiased (raw mode) · ${(fullBitsExact(e.base) / events.length).toFixed(2)} full (hashed)${oneDeck(e.base) && events.length > 1 ? ', on average for cards from one deck' : ''}`, '', 'bitsper'],
+    ['Raw entropy words', Math.floor(Math.min(e.binaryStr.length, fullBitsOf(e.base)) / 32) * 3, '', 'rawwords'],
+    ['Total bits', `${e.binaryStr.length} unbiased · ${fullBitsOf(e.base)} full`, '', 'totalbits'],
     ['Filtered entropy', filteredRow(e, filtered), 'html', 'filtered'],
     ['Raw binary', spaceEvery11(e.binaryStr), '', 'rawbinary'],
   ];
@@ -325,7 +257,7 @@ function renderEntropyDetails(e, entBytes, error) {
   el.innerHTML = rows.map(([k, v, m, t]) => `<dt>${esc(k)}${tipBtn(t)}</dt><dd class="${m === 'sans' ? 'sans' : ''}${SECRET_ROWS.has(t) ? ' secret' : ''}">${m === 'html' ? v : esc(v)}</dd>`).join('');
   if (error) setMeter('entropyStatus', count(error, 'bad'));
   else {
-    const hashed = $('entropyLen').value !== 'raw'; const shown = hashed ? Math.floor(events.length * Math.log2(e.base.asInt)) : e.binaryStr.length;
+    const hashed = $('entropyLen').value !== 'raw'; const shown = hashed ? fullBitsOf(e.base) : Math.min(e.binaryStr.length, fullBitsOf(e.base));
     const auto = hashed && e.base.str === 'base 6 (dice)' && !entropyLenTouched ? ' · dice hashed the way hardware wallets do; the word count follows the Words selector' : '';
     setMeter('entropyStatus', count(`${shown} bits${hashed ? ' (hashed)' : ''}`, shown >= 128 ? 'ok' : 'warn') + note((entBytes ? `${entBytes.length * 8} bits used → ${entBytes.length * 8 * 3 / 32} words` : '') + auto));
   }
@@ -354,6 +286,7 @@ $('lang').addEventListener('change', () => {
     try { const ent = bip39.mnemonicToEntropy(S.phraseWords.join(' '), wordlists[S.prevLang].words); $('phrase').value = bip39.entropyToMnemonic(ent, wordlists[S.lang].words); } catch (e) {}
   }
   S.prevLang = S.lang; onPhraseInput();
+  if ($('shInput').value.trim()) shamirRecover(); // recovered shares are spelled in the language chosen here
 });
 document.querySelectorAll('#wordCount button').forEach((b) => b.addEventListener('click', () => { markWordCount(+b.dataset.n); S.words = +b.dataset.n; if (!entropyLenTouched && $('entropy').value.trim() && entropyFromString($('entropy').value).base.str === 'base 6 (dice)') setMnemonicFromEntropy(); }));
 function markWordCount(n) { document.querySelectorAll('#wordCount button').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.n === n ? 'true' : 'false')); }
@@ -367,10 +300,17 @@ $('generateBtn').addEventListener('click', () => {
   onPhraseInput(true);
   setHidden(true); // a freshly generated phrase is private from the first moment
 });
+// The moment a typed or pasted phrase becomes valid, or a different valid phrase replaces the one shown (a real phrase pasted
+// over the demo, say), it is real money: hide everything private. The demo phrase stays visible.
+let lastValidPhrase = ''; // the valid phrase last shown, kept by onPhraseInput
+function isNewRealPhrase(wasValid, before) {
+  if (!S.phraseValid) return false;
+  const cur = S.phraseWords.join(' ');
+  return cur !== DEMO_PHRASE && (!wasValid || cur !== before);
+}
 $('phrase').addEventListener('input', debounce(() => {
-  const wasValid = S.phraseValid; onPhraseInput(false);
-  // the moment a typed or pasted phrase becomes valid it is real money: hide everything private (the demo phrase stays visible)
-  if (S.phraseValid && !wasValid && splitWords($('phrase').value).join(' ') !== DEMO_PHRASE) setHidden(true);
+  const wasValid = S.phraseValid, before = lastValidPhrase; onPhraseInput(false);
+  if (isNewRealPhrase(wasValid, before)) setHidden(true);
 }, 220));
 // A phrase typed by hand is private from its first letter, and a pasted one from the instant it lands, not 220 ms later.
 // Only an empty box triggers this, so a deliberate Reveal while typing is not undone at the next keystroke.
@@ -381,9 +321,15 @@ $('phrase').addEventListener('input', () => {
 const DEMO_PHRASE = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 $('demoBtn').addEventListener('click', () => {
   $('lang').value = 'english'; S.lang = S.prevLang = 'english'; $('passphrase').value = '';
-  $('phrase').value = DEMO_PHRASE; onPhraseInput(false); setHidden(false);
+  $('phrase').value = DEMO_PHRASE; onPhraseInput(false); revealForDemo();
   toast('Demo phrase loaded: explore freely, never fund it');
 });
+// The demo replaces the phrase and everything derived from it, so those cards open. A card that may still hold something
+// else private (Shamir shares being recovered, multisig seeds or keys) keeps its blur.
+function revealForDemo() {
+  for (const id of ['phrase-card', 'seed-card', 'derivation-card', 'addresses-card']) setCardHidden(id, false);
+  if (!$('shInput').value.trim() && !$('shPassR').value) setCardHidden('shamir-card', false);
+}
 $('passphrase').addEventListener('input', debounce(() => { S.rootFromKey = false; recompute(); }, 250));
 
 function onPhraseInput(fromEntropy) {
@@ -407,17 +353,19 @@ function onPhraseInput(fromEntropy) {
   else if (![12, 15, 18, 21, 24].includes(words.length)) msg = count(`${words.length} words`, 'bad') + note('A phrase needs 12, 15, 18, 21 or 24 words.');
   else if (!bip39.validateMnemonic(words.join(' '), wordlists[S.lang].words)) msg = count('checksum failed', 'bad') + note('The last word does not match the rest of the phrase.');
   else {
-    S.phraseValid = true; markWordCount(words.length); S.words = words.length;
+    S.phraseValid = true; markWordCount(words.length); S.words = words.length; lastValidPhrase = words.join(' ');
     msg = words.join(' ') === DEMO_PHRASE
       ? count('demo phrase', 'warn') + note('The well-known test phrase. Everyone on earth knows it, so never send coins to its addresses. Everything else on the page works normally.')
       : count('valid', 'ok') + note(`${words.length} words · ${words.length * 32 / 3} bits of entropy · ${wordlists[S.lang].name}`);
+    // SeedQR is defined on the English wordlist only: a code of this phrase would restore a different wallet
+    if (!seedQrSupported(wordlists[S.lang].words)) msg += note('SeedQR supports English phrases only, so its button is off for this language.');
   }
   $('phrase').classList.toggle('bad', !S.phraseValid);
   setMeter('phraseStatus', msg);
   if (!fromEntropy) setEntropyFromPhrase();
   recompute();
   shamirPhraseChanged();
-  $('seedQrBtn').disabled = !S.phraseValid; $('phraseCopy').disabled = !S.phraseValid;
+  $('seedQrBtn').disabled = !S.phraseValid || !seedQrSupported(wordlists[S.lang].words); $('phraseCopy').disabled = !S.phraseValid;
   const hasEnt = !!$('entropy').value.trim(); $('entropyCopy').disabled = !hasEnt; $('entropyQrBtn').disabled = !hasEnt;
 }
 
@@ -453,16 +401,24 @@ function renderRootInfo() {
   if (S.rootFromKey) rows.push(['Depth', S.root.depth + (S.root.depth ? ' (not a master key: paths below are relative to it)' : '')]);
   el.innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 }
+let lastPastedKey = ''; // the extended key last read from the root key box
 $('rootOut').addEventListener('input', debounce(() => {
   const v = $('rootOut').textContent.trim();
-  if (!v || v === S.computedRootKey) { if (S.rootFromKey) { S.rootFromKey = false; recompute(); } return; }
-  let node = null, found = null;
-  for (const ver of VERSION_TABLE) { try { node = HDKey.fromExtendedKey(v, { private: ver.private, public: ver.public }); found = ver; break; } catch (e) {} }
-  if (!node) { setMeter('rootStatus', count('not a valid extended key', 'bad')); return; }
-  if (found.net !== S.net) { S.net = found.net; S.coin = net().coin; $('coin').value = S.coin; $('network').value = S.net; }
-  S.rootFromKey = true; S.root = node; S.rootPublicOnly = !node.privateKey; S.seed = null;
-  setMeter('rootStatus', count(`using pasted ${S.rootPublicOnly ? 'public' : 'private'} key`, 'ok') + note('Edit the phrase to go back to deriving from it.'));
-  rebuildRoot();
+  if (!v || v === S.computedRootKey) { lastPastedKey = ''; if (S.rootFromKey) { S.rootFromKey = false; recompute(); } return; }
+  const d = keys.decodeExtended(v, VERSION_TABLE);
+  if (!d) {
+    // nothing below may keep showing the previous key's addresses as if they belonged to this one
+    lastPastedKey = ''; S.rootFromKey = true; S.root = null; S.rootPublicOnly = false; S.seed = null; rebuildRoot();
+    setMeter('rootStatus', count('not a valid extended key', 'bad') + note('Nothing below is derived until the key is corrected or the box is emptied.'));
+    return;
+  }
+  const switched = d.net !== S.net;
+  S.rootFromKey = true; S.root = d.node; S.rootPublicOnly = !d.isPrivate; S.seed = null;
+  // the network follows the key; the change event updates every card that depends on it (multisig, SLIP-132 names, coin type)
+  if (switched) { $('network').value = d.net; $('network').dispatchEvent(new Event('change')); } else rebuildRoot();
+  setMeter('rootStatus', count(`using pasted ${S.rootPublicOnly ? 'public' : 'private'} key`, 'ok') + note(`${switched ? `Switched to ${net().name}. ` : ''}Edit the phrase to go back to deriving from it.`));
+  if (d.isPrivate && v !== lastPastedKey) setHidden(true); // a pasted private key is real money from the first moment
+  lastPastedKey = v;
 }, 300));
 
 /* ---------------- derivation ---------------- */
@@ -483,11 +439,16 @@ function selectTab(tab) {
   const ms = tab === 'bip48';
   $('msScriptWrap').classList.toggle('hidden', !ms); $('changeWrap').classList.toggle('hidden', ms);
   $('cosignerWrap').classList.toggle('hidden', !ms); $('descWrap').classList.toggle('hidden', ms); $('pathKeysBlock').classList.toggle('hidden', ms);
+  slipUI();
+  derive();
+}
+// The SLIP-132 option and its names depend on the tab, the multisig script type and the network.
+function slipUI() {
+  const tab = S.tab, ms = tab === 'bip48', std = tab !== 'custom' && tab !== 'master';
   const slip = ms ? (multisig.MS_VERSIONS[S.net][$('msScript').value] || {}).names : (std && net().slip[tab]);
   $('slipWrap').classList.toggle('hidden', !slip);
   $('msTrNote48').classList.toggle('hidden', !(ms && $('msScript').value === 'p2tr'));
   if (slip) $('slipNames').textContent = `xpub ↔ ${slip[1]}`;
-  derive();
 }
 for (const id of ['coin', 'account', 'change']) $(id).addEventListener('input', debounce(() => { S.coin = uint31($('coin').value); S.account = uint31($('account').value); S.change = uint31($('change').value); derive(); }, 200));
 $('customPreset').addEventListener('change', () => { const v = $('customPreset').value; if (v !== 'custom') { $('customPath').value = v; S.customPath = v; derive(); } });
@@ -497,9 +458,11 @@ $('slip132').addEventListener('change', () => { S.slip132 = $('slip132').checked
 $('originBox').addEventListener('change', () => { S.origin = $('originBox').checked; derive(); });
 $('msScript').addEventListener('change', () => selectTab('bip48'));
 
+// every key and descriptor box in the derivation card
+const DERIVED_BOXES = ['acctXprv', 'acctXpub', 'descRecv', 'descChange', 'pathXprv', 'pathXpub', 'descPath', 'cosignerLine'];
 function derive() {
   const n = net(), master = S.tab === 'master', std = S.tab !== 'custom' && !master;
-  const clear = (msg) => { for (const id of ['acctXprv', 'acctXpub', 'descRecv', 'descChange', 'pathXprv', 'pathXpub', 'descPath', 'cosignerLine']) setBox(id, '', { empty: msg }); setMeter('pathDepth', ''); S.pathNode = null; renderRows(); };
+  const clear = (msg) => { for (const id of DERIVED_BOXES) setBox(id, '', { empty: msg }); setMeter('pathDepth', ''); S.pathNode = null; renderRows(); };
   $('pathWarn').classList.add('hidden');
   let idx, script, acctIdx = null;
   const ms = S.tab === 'bip48';
@@ -518,6 +481,9 @@ function derive() {
   $('pathOut').textContent = pathToString(idx); $('pathLbl2').textContent = pathToString(idx);
   if (!S.root) return clear('Waiting for a root key…');
   const fp = fpHex(S.root);
+  const shown = new Set(ms ? ['acctXprv', 'acctXpub', 'cosignerLine'] : std ? ['acctXprv', 'acctXpub', 'descRecv', 'descChange', 'pathXprv', 'pathXpub'] : master ? ['pathXprv', 'pathXpub'] : ['pathXprv', 'pathXpub', 'descPath']);
+  for (const id of DERIVED_BOXES) if (!shown.has(id)) setBox(id, '');
+  if (!master) setMeter('pathDepth', '');
   let pathNode;
   try {
     const og = S.origin && acctIdx ? `[${fp}${pathToDesc(acctIdx)}]` : ''; // the key origin, same bracket the descriptors use
@@ -543,7 +509,6 @@ function derive() {
       pathNode = acct.deriveChild(S.change);
     } else if (master) {
       pathNode = S.root;
-      setBox('descPath', '');
       // a check that the right level was copied, without knowing that a master xpub starts xpub661MyMwAq
       setMeter('pathDepth', S.root.depth === 0 ? count('Depth 0 · master key', 'ok') : count(`Depth ${S.root.depth} · not the master key`, 'warn') + note('The key entered above is below the master, so this is not the master key.'));
     } else {
@@ -606,19 +571,29 @@ function renderRows(append = false) {
 $('addrBody').addEventListener('click', async (e) => {
   const s = e.target.closest('span[data-c]'); if (!s) return;
   if (s.closest('.sec-hidden') && s.closest('.secret')) return;
-  const isSecret = !!s.closest('.secret'); if (await copyText(s.dataset.c, isSecret)) toast(isSecret ? 'Copied · clipboard clears in 60 s' : 'Copied');
+  const isSecret = !!s.closest('.secret'); if (await copyText(s.dataset.c, isSecret)) toast(isSecret ? `Copied · ${CLIP_NOTE}` : 'Copied');
 });
+const CSV_COLS = [['path', 'path'], ['addr', 'address'], ['pub', 'public key'], ['priv', 'private key (WIF)']];
+const csvCols = () => CSV_COLS.filter(([c]) => !$('tableWrap').classList.contains('hidecol-' + c));
+// true when the file would hold private keys: the column is on and at least one row has one
+const csvHasPriv = () => csvCols().some(([c]) => c === 'priv') && S.rows.some((r) => r.priv);
 function csv() {
-  const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
-  return ['path,address,public key,private key (WIF)', ...S.rows.map((r) => [r.path, r.address, r.pub, r.priv].map(q).join(','))].join('\n');
+  const q = (s) => '"' + String(s).replace(/"/g, '""') + '"', cols = csvCols(), field = { path: 'path', addr: 'address', pub: 'pub', priv: 'priv' };
+  return [cols.map(([, h]) => h).join(','), ...S.rows.map((r) => cols.map(([c]) => q(r[field[c]])).join(','))].join('\n');
 }
 $('csvBtn').addEventListener('click', () => {
   if (!S.rows.length) return toast('No rows yet');
+  if (!csvCols().length) return toast('Switch on at least one column');
   const blob = new Blob([csv()], { type: 'text/csv' }); const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `keypath-${S.tab}-${S.net}.csv`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(csvHasPriv() ? 'CSV saved; the file holds private keys' : 'CSV saved');
 });
-$('csvCopyBtn').addEventListener('click', async () => { if (!S.rows.length) return toast('No rows yet'); if (await copyText(csv(), true)) toast('CSV copied · clipboard clears in 60 s'); });
+$('csvCopyBtn').addEventListener('click', async () => {
+  if (!S.rows.length) return toast('No rows yet');
+  if (!csvCols().length) return toast('Switch on at least one column');
+  const secret = csvHasPriv(); if (await copyText(csv(), secret)) toast(secret ? `CSV copied · ${CLIP_NOTE}` : 'CSV copied');
+});
 
 /* ---------------- BIP85: child phrases ---------------- */
 for (const id of ['bip85Lang', 'bip85Words', 'bip85Index']) $(id).addEventListener('input', bip85);
@@ -629,12 +604,9 @@ function bip85() {
   // the output is cleared before anything can fail, so a child phrase is never left showing under another index
   setBox('bip85Out', '', { empty: 'Needs a private root key.' });
   if (index === null) { $('bip85Path').textContent = '(invalid index)'; return setBox('bip85Out', '', { empty: `Invalid index. ${INDEX_ERR}` }); }
-  const path = [83696968, 39, BIP85_LANG[lang], words, index];
-  $('bip85Path').textContent = 'm' + path.map((i) => `/${i}'`).join('');
+  $('bip85Path').textContent = pathToString(keys.bip85Path(lang, words, index));
   if (!S.root || !S.root.privateKey) return;
-  const node = deriveIdx(S.root, path.map((i) => i + H));
-  const ent = hmac(sha512, new TextEncoder().encode('bip-entropy-from-k'), node.privateKey);
-  setBox('bip85Out', bip39.entropyToMnemonic(ent.slice(0, words * 4 / 3), wordlists[lang].words));
+  setBox('bip85Out', bip39.entropyToMnemonic(keys.bip85Entropy(S.root, lang, words, index), wordlists[lang].words));
 }
 
 /* ---------------- Shamir backup (SLIP-39) ---------------- */
@@ -672,11 +644,12 @@ function shamirMake() {
   try { shares = slip39.generateMnemonics(t, n, bip39.mnemonicToEntropy(S.phraseWords.join(' '), wordlists[S.lang].words), pass, $('shExt').checked); }
   catch (e) { return setMeter('shStatus', count(e.message, 'bad')); }
   const info = slip39.describeShare(shares[0]);
-  setMeter('shStatus', count(`${t} of ${n} shares`, 'ok') + note(`${shares[0].split(' ').length} words each · `) + `<span class="meter-note gloss" data-tip="setid">set identifier ${info.identifier}</span>` + (pass ? note(' · passphrase protected') : ''));
+  setMeter('shStatus', count(`${t} of ${n} shares`, 'ok') + note(`${shares[0].split(' ').length} words each · `) + `<span class="meter-note gloss" data-tip="setid">set identifier ${info.identifier}</span>` + (pass ? note(' · passphrase protected') : '')
+    + (S.lang !== 'english' ? note(`The shares hold the phrase's entropy, not its words. Write down that the phrase is in ${wordlists[S.lang].name}: recovering it in any other language gives a different wallet.`) : ''));
   $('shShares').innerHTML = `<div class="share-list">${shares.map((m, i) => `<div class="share"><button class="copy" type="button" data-text="${esc(m)}">copy</button><button class="reveal" type="button" aria-pressed="true">reveal</button><button class="qr" type="button" aria-label="Show this share as a QR code">${QR_ICON}</button><h4>Share ${i + 1} of ${n}<small>any ${t} recover</small></h4><ol>${m.split(' ').map((w, j) => `<li><i>${j + 1}</i><b>${esc(w)}</b></li>`).join('')}</ol></div>`).join('')}</div>
     <div class="share-actions"><button type="button" class="btn small" id="shCopyAll">Copy all shares</button><button type="button" class="btn small" id="shTest">Test recovery with these shares</button></div>`;
   shSharesCover(S.phraseWords.join(' ') !== DEMO_PHRASE); $('shSharesEye').classList.remove('hidden'); // shares of a real phrase start covered; demo shares stay open
-  $('shCopyAll').addEventListener('click', async () => { if (await copyText(shares.map((m, i) => `Share ${i + 1} of ${n} (${t} needed): ${m}`).join('\n'), true)) toast('All shares copied · clipboard clears in 60 s'); });
+  $('shCopyAll').addEventListener('click', async () => { if (await copyText(shares.map((m, i) => `Share ${i + 1} of ${n} (${t} needed): ${m}`).join('\n'), true)) toast(`All shares copied · ${CLIP_NOTE}`); });
   $('shTest').addEventListener('click', () => { $('shInput').value = shares.slice(0, t).join('\n'); $('shPassR').value = pass; shamirMode('recover'); shamirRecover(); });
   $('shNote').classList.remove('hidden');
 }
@@ -701,7 +674,8 @@ function shamirRecover() {
   S.shRecovered = { phrase };
   if (phrase !== shLastPhrase && phrase !== DEMO_PHRASE) setHidden(true); // a newly recovered phrase is private from the first moment; the same one again keeps a deliberate Reveal
   shLastPhrase = phrase;
-  setMeter('shRecStatus', count('recovered', 'ok') + note(`${ent.length * 8} bits from ${distinct} shares (set ${good[0].identifier}). A wrong share passphrase gives a different, valid-looking phrase, so check it against what you expect.`));
+  setMeter('shRecStatus', count('recovered', 'ok') + note(`${ent.length * 8} bits from ${distinct} shares (set ${good[0].identifier}). A wrong share passphrase gives a different, valid-looking phrase, so check it against what you expect.`)
+    + note(`The phrase is spelled in ${wordlists[S.lang].name}, the language chosen in the Seed phrase card. If the original phrase was in another language, choose that language there: the same shares then give the original phrase.`));
   setBox('shRecHex', hex.encode(ent)); setBox('shRecPhrase', phrase); $('shRecLang').textContent = wordlists[S.lang].name;
   $('shUse').classList.remove('hidden');
 }
@@ -732,18 +706,17 @@ function qrOpen(mode, opts = {}) {
   qrCover(secret);
   $('qrModal').hidden = false; $('qrModal').querySelector('[data-close]:not(.modal-backdrop)').focus();
 }
-function seedQrOpen() { if (S.phraseValid) qrOpen('seed'); }
+function seedQrOpen() { if (S.phraseValid && seedQrSupported(wordlists[S.lang].words)) qrOpen('seed'); }
 function qrCover(on) {
   document.querySelector('.qr-stage').classList.toggle('covered', on);
   $('qrEye').setAttribute('aria-pressed', on); $('qrEye').querySelector('span').textContent = on ? 'Reveal' : 'Hide';
 }
-// SVG for the modal: paulmillr/qr, error correction L, 1-module quiet zone (the white tile's padding adds the rest). Returns the module count too.
+// SVG for the modal: paulmillr/qr, error correction L, 1-module quiet zone (the white tile's padding adds the rest). Returns the module count too,
+// read from the SVG's own viewBox (which includes the quiet zone) so the code is encoded once.
 function qrSvg(text, opts) {
-  const o = { ecc: 'low', border: 1, ...opts };
-  return { svg: encodeQR(text, 'svg', o), modules: encodeQR(text, 'raw', o).length - 2 * o.border }; // raw output includes the quiet zone
+  const o = { ecc: 'low', border: 1, ...opts }, svg = encodeQR(text, 'svg', o);
+  return { svg, modules: +/viewBox="0 0 (\d+) /.exec(svg)[1] - 2 * o.border };
 }
-const latin1 = (bytes) => Array.from(bytes, (b) => String.fromCharCode(b)).join('');
-const latin1Encoder = (t) => Uint8Array.from(t, (c) => c.charCodeAt(0));
 function entropyQrRender() {
   const text = $('entropy').value.trim();
   const q = qrSvg(text, {});
@@ -751,14 +724,9 @@ function entropyQrRender() {
   $('qrFoot').textContent = `${text.length} characters as text · ${q.modules}×${q.modules}`;
   $('qrFp').innerHTML = '';
 }
-// What a SeedQR encodes: Standard is each word's index as four digits, Compact the raw entropy bytes.
-function seedQrPayload(words, wl) {
-  return qrFormat === 'standard'
-    ? [words.map((w) => String(wl.indexOf(w)).padStart(4, '0')).join(''), { encoding: 'numeric' }]
-    : [latin1(bip39.mnemonicToEntropy(words.join(' '), wl)), { encoding: 'byte', textEncoder: latin1Encoder }];
-}
+// What a SeedQR encodes (keys.seedQrPayload): Standard is each word's index as four digits, Compact the raw entropy bytes.
 function renderSeedQr(words, wl, fpLine) {
-  const q = qrSvg(...seedQrPayload(words, wl));
+  const q = qrSvg(...seedQrPayload(words, wl, qrFormat));
   $('qrWrap').innerHTML = q.svg;
   $('qrFoot').textContent = qrFormat === 'standard' ? `${words.length} words as ${words.length * 4} digits · ${q.modules}×${q.modules}` : `${words.length * 32 / 3 / 8} raw entropy bytes · ${q.modules}×${q.modules}`;
   $('qrFp').innerHTML = fpLine;
@@ -798,20 +766,21 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('#msGen .qr, #msRs .qr'); if (!b) return;
   const share = b.closest('.share');
   if (!share.querySelector('.copy').dataset.text) return toast('Enter a valid seed first');
-  const words = splitWords(share.querySelector('.copy').dataset.text);
-  qrSeedData = { words, wl: wordlists[detectLang(words) || 'english'].words, fp: b.dataset.fp, pass: b.dataset.pass === '1', label: share.querySelector('h4').firstChild.textContent };
+  const words = splitWords(share.querySelector('.copy').dataset.text), wl = wordlists[detectLang(words) || 'english'].words;
+  if (!seedQrSupported(wl)) return toast('SeedQR supports English seeds only');
+  qrSeedData = { words, wl, fp: b.dataset.fp, pass: b.dataset.pass === '1', label: share.querySelector('h4').firstChild.textContent };
   qrOpen('msseed', { title: `${share.querySelector('h4').firstChild.textContent} · SeedQR` });
 });
 $('seedQrBtn').addEventListener('click', seedQrOpen);
 $('entropyQrBtn').addEventListener('click', () => { if ($('entropy').value.trim()) qrOpen('entropy'); });
 $('entropyCopy').addEventListener('click', async () => {
   const b = $('entropyCopy'), v = $('entropy').value.trim(); if (!v) return;
-  if (await copyText(v, true)) { b.classList.add('done'); toast('Entropy copied; the clipboard is cleared in 60 seconds'); setTimeout(() => b.classList.remove('done'), 1100); }
+  if (await copyText(v, true)) { b.classList.add('done'); toast(`Entropy copied · ${CLIP_NOTE}`); setTimeout(() => b.classList.remove('done'), 1100); }
 });
 $('entropy').addEventListener('input', () => { const has = !!$('entropy').value.trim(); $('entropyCopy').disabled = !has; $('entropyQrBtn').disabled = !has; });
 $('phraseCopy').addEventListener('click', async () => {
   const b = $('phraseCopy');
-  if (await copyText(S.phraseWords.join(wordlists[S.lang].sep || ' '), true)) { b.classList.add('done'); toast('Phrase copied; the clipboard is cleared in 60 seconds'); setTimeout(() => b.classList.remove('done'), 1100); }
+  if (await copyText(S.phraseWords.join(wordlists[S.lang].sep || ' '), true)) { b.classList.add('done'); toast(`Phrase copied · ${CLIP_NOTE}`); setTimeout(() => b.classList.remove('done'), 1100); }
 });
 $('qrEye').addEventListener('click', () => qrCover(!document.querySelector('.qr-stage').classList.contains('covered')));
 $('qrStd').addEventListener('click', () => { qrFormat = 'standard'; qrMode === 'msseed' ? msSeedQrRender() : seedQrRender(); });
@@ -821,7 +790,9 @@ $('qrCompact').addEventListener('click', () => { qrFormat = 'compact'; qrMode ==
 function qrSeedWords() { return qrMode === 'msseed' ? { words: qrSeedData.words, wl: qrSeedData.wl } : { words: S.phraseWords, wl: wordlists[S.lang].words }; }
 $('qrPng').addEventListener('click', () => {
   if (!(qrMode === 'seed' && S.phraseValid) && qrMode !== 'msseed' && qrMode !== 'share') return;
-  const share = qrMode === 'share', { words, wl } = share ? {} : qrSeedWords(), [text, opts] = share ? [qrShareData.text, {}] : seedQrPayload(words, wl);
+  const share = qrMode === 'share', { words, wl } = share ? {} : qrSeedWords(), payload = share ? [qrShareData.text, {}] : seedQrPayload(words, wl, qrFormat);
+  if (!payload) return;
+  const [text, opts] = payload;
   const m = encodeQR(text, 'raw', { ecc: 'low', border: 4, ...opts }), px = 16;
   const c = document.createElement('canvas'); c.width = c.height = m.length * px;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
@@ -842,14 +813,14 @@ const WARN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 
 function qrPrintStep(on) { $('qrActions').classList.toggle('hidden', on); $('qrPrintChoice').classList.toggle('hidden', !on); if (on) $('qrPrintChoice').querySelector('.print-opt').focus(); }
 $('qrPrint').addEventListener('click', () => {
   if (qrMode === 'text' && qrTextData.source === 'msDesc' && msLast) printCard('flat', configCard());
-  else if ((qrMode === 'seed' && S.phraseValid) || qrMode === 'msseed' || qrMode === 'share') qrPrintStep(true);
+  else if ((qrMode === 'seed' && S.phraseValid && seedQrSupported(wordlists[S.lang].words)) || qrMode === 'msseed' || qrMode === 'share') qrPrintStep(true);
 });
 $('qrPrintBack').addEventListener('click', () => { qrPrintStep(false); $('qrPrint').focus(); });
 $('qrPrintChoice').addEventListener('click', (e) => { const b = e.target.closest('.print-opt'); if (b) printCard(b.dataset.layout, qrMode === 'share' ? shareCard() : seedCard()); });
 function seedCard() {
   // A multisig seed's card is the same as any seed's: naming its wallet, policy or seed number would tell a finder that one more
   // seed might be enough, and how many others to look for. The fingerprint is the quiet link to the wallet's configuration card.
-  const { words, wl } = qrSeedWords(), [text, opts] = seedQrPayload(words, wl), fp = wordsFp(words, wl);
+  const { words, wl } = qrSeedWords(), [text, opts] = seedQrPayload(words, wl, qrFormat), fp = wordsFp(words, wl);
   const fmt = qrFormat === 'standard' ? 'Standard SeedQR' : 'Compact SeedQR', made = new Date().toLocaleDateString('en-CA');
   return {
     text, opts, head: 'Seed Phrase Backup', title: fmt,
@@ -908,7 +879,7 @@ $('qrModal').addEventListener('click', (e) => { if (e.target.closest('[data-clos
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('qrModal').hidden) qrClose(); });
 
 /* ---------------- multisig wallet (BIP48 / BIP67 / descriptors) ---------------- */
-let msLast = null, msKeysSeen = '', msDemoKeys = null, msModeV = 'build';
+let msLast = null, msKeysSeen = '', msDemoKeys = null, msModeV = 'build', msAddrKey = '', msKeysPrivate = false;
 let msGenState = null; // seeds created here: { script, netc, seeds: [{ phrase, pass, fp, line }] }, so a passphrase can re-derive one seed's key
 // Restore: each seed card's words and passphrase, derived at m/48'/coin'/account'/script'. Returns { cosigners, errors },
 // and keeps each card's fingerprint line, copy text and SeedQR in step with what it holds.
@@ -940,7 +911,7 @@ const QR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" w
 // A Restore seed card, laid out like the cards of seeds created here; it starts covered, so words typed into it hide from the first letter.
 function msRsAdd(words = '', focus = true) {
   const d = document.createElement('div'); d.className = 'share';
-  d.innerHTML = `<button class="copy" type="button" data-text="">copy</button><button class="reveal" type="button" aria-pressed="true">reveal</button><button class="qr" type="button" data-fp="" aria-label="Show this seed as a QR code">${QR_ICON}</button><h4>Seed<small></small></h4><textarea class="rs-words mono" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Type or paste this seed's words"></textarea><div class="rs-foot"><label class="share-pass"><input type="text" placeholder="Optional passphrase" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button type="button" class="barbtn rs-remove">Remove</button></div>`;
+  d.innerHTML = `<button class="copy" type="button" data-text="">copy</button><button class="reveal" type="button" aria-pressed="true">reveal</button><button class="qr" type="button" data-fp="" aria-label="Show this seed as a QR code">${QR_ICON}</button><h4>Seed<small></small></h4><textarea class="rs-words mono" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false" placeholder="Type or paste this seed's words"></textarea><div class="rs-foot"><label class="share-pass"><input type="text" placeholder="Optional passphrase" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false"></label><button type="button" class="barbtn rs-remove">Remove</button></div>`;
   d.querySelector('.rs-words').value = words;
   $('msRs').appendChild(d); shareCover(d, true); msRsRenumber(); shareEyeSync('msRs', 'msRsEye', 'seeds');
   if (focus) d.querySelector('.rs-words').focus();
@@ -952,7 +923,7 @@ function msRsClear() { $('msRs').innerHTML = ''; if (msModeV === 'restore') msRs
 // Two exclusive panels: build (paste xpubs, new or existing wallet) and gen (generate every seed here).
 // Everything in the card back to its empty state: keys, seeds, name, address check, policy.
 function msReset() {
-  $('msKeys').value = ''; $('msAccount').value = '0'; msGenCover(false); $('msGen').innerHTML = ''; $('msGenEye').classList.add('hidden'); msRsClear();
+  $('msKeys').value = ''; $('msKeys').classList.remove('secret'); msKeysPrivate = false; msAddrKey = ''; $('msAddrBody').innerHTML = ''; $('msAccount').value = '0'; msGenCover(false); $('msGen').innerHTML = ''; $('msGenEye').classList.add('hidden'); msRsClear();
   $('msName').value = 'KeyPath multisig'; $('msThreshold').value = '2'; $('msGenCount').value = '3'; $('msGenWords').value = '12'; $('msScript2').value = 'p2wsh';
   msDemoKeys = null; msKeysSeen = ''; msGenState = null;
 }
@@ -1039,9 +1010,10 @@ function msGenCover(on) { for (const s of $('msGen').querySelectorAll('.share'))
 function shSharesCover(on) { for (const s of $('shShares').querySelectorAll('.share')) shareCover(s, on); shareEyeSync('shShares', 'shSharesEye', 'shares'); }
 // A complete wallet: one fresh phrase per cosigner, keys filled in, threshold kept sensible.
 // demo: the well-known all-"abandon" test phrases (entropy 0, 1, 2 … so each ends in a different checksum word), shown unblurred.
+// The seeds are always English: it is the only language every hardware wallet accepts, and the only one SeedQR can carry.
 function msGenerate(demo) {
   const n = +$('msGenCount').value, words = +$('msGenWords').value, script = $('msScript2').value, netc = net();
-  const wl = demo ? wordlists.english.words : wordlists[S.lang].words, cosigners = [];
+  const wl = wordlists.english.words, cosigners = [];
   for (let i = 0; i < n; i++) {
     const ent = new Uint8Array(words * 4 / 3); if (demo) ent[ent.length - 1] = i; else crypto.getRandomValues(ent);
     const phrase = bip39.entropyToMnemonic(ent, wl);
@@ -1052,14 +1024,15 @@ function msGenerate(demo) {
   $('msThreshold').value = String(t);
   $('msName').value = `KeyPath ${demo ? 'demo ' : ''}${t}-of-${n}`;
   $('msKeys').value = cosigners.map((c) => c.line).join('\n'); msDemoKeys = demo ? $('msKeys').value : null;
-  $('msGen').innerHTML = `<div class="share-list">${cosigners.map((c, i) => `<div class="share"><button class="copy" type="button" data-text="${esc(c.phrase)}">copy</button><button class="reveal" type="button" aria-pressed="true">reveal</button><button class="qr" type="button" data-fp="${esc(c.fp)}" aria-label="Show this seed as a QR code"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v2M17 20h4M14 20h1"/></svg></button><h4>Seed ${i + 1} of ${n}<small>fingerprint ${esc(c.fp)}</small></h4><ol>${c.phrase.split(' ').map((w, j) => `<li><i>${j + 1}</i><b>${esc(w)}</b></li>`).join('')}</ol><label class="share-pass"><input type="text" data-seed="${i}" placeholder="Optional passphrase" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>`).join('')}</div>`;
+  $('msGen').innerHTML = `<div class="share-list">${cosigners.map((c, i) => `<div class="share"><button class="copy" type="button" data-text="${esc(c.phrase)}">copy</button><button class="reveal" type="button" aria-pressed="true">reveal</button><button class="qr" type="button" data-fp="${esc(c.fp)}" aria-label="Show this seed as a QR code"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v2M17 20h4M14 20h1"/></svg></button><h4>Seed ${i + 1} of ${n}<small>fingerprint ${esc(c.fp)}</small></h4><ol>${c.phrase.split(' ').map((w, j) => `<li><i>${j + 1}</i><b>${esc(w)}</b></li>`).join('')}</ol><label class="share-pass"><input type="text" data-seed="${i}" placeholder="Optional passphrase" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false"></label></div>`).join('')}</div>`;
   msGenCover(!demo); $('msGenEye').classList.remove('hidden');
-  msUpdate(); setHidden(!demo); // demo phrases are public: reveal the page, like the phrase card's demo does
+  msUpdate();
+  // new real seeds hide the whole page; the demo seeds are public, so only this card opens and nothing else private is uncovered
+  if (demo) setCardHidden('multisig-card', false); else setHidden(true);
   toast(demo ? 'Demo wallet loaded: explore freely, never fund it' : `${n} seeds created and hidden`);
 }
 // A seed's multisig key at the BIP48 path for the chosen script type; the passphrase, if any, changes fingerprint and xpub alike.
 function msSeedKey(phrase, pass, script, netc) {
-  const H = 0x80000000;
   const root = HDKey.fromMasterSeed(bip39.mnemonicToSeedSync(phrase, pass), { private: netc.xprv, public: netc.xpub });
   const c = multisig.cosignerFromNode(root, [48 + H, netc.coin + H, 0 + H, multisig.SCRIPT_INDEX[script] + H]);
   return { fp: c.fp, line: `[${c.fp}${c.path}]${serExt(c.node, netc.xpub, false)}` };
@@ -1093,6 +1066,8 @@ function msGenRederive() {
   Object.assign(msGenState, { script, netc });
   if (msDemoKeys !== null) msDemoKeys = box.value; // the demo wallet stays the demo wallet
 }
+// any extended private key (xprv, tprv, yprv, zprv, Yprv, Zprv, uprv, vprv, Uprv, Vprv), whole or with a typo
+const PRIVATE_KEY_RE = /\b[xtyzuvYZUV]prv[1-9A-HJ-NP-Za-km-z]{20,}/;
 function msUpdate() {
   msLast = null; $('msOut').classList.add('hidden'); $('msWarnings').innerHTML = '';
   $('msTrNote').classList.toggle('hidden', $('msScript2').value !== 'p2tr');
@@ -1110,19 +1085,24 @@ function msUpdate() {
     setMeter('msStatus', note(msg)); return;
   }
   const parsed = multisig.parseCosigners(text, VERSION_TABLE);
+  // a private key pasted here blurs with the card like any secret (and the wallet is refused until it is replaced by its xpub)
+  const hasPrivate = PRIVATE_KEY_RE.test(text);
+  $('msKeys').classList.toggle('secret', hasPrivate);
+  if (hasPrivate && !msKeysPrivate) setCardHidden('multisig-card', true);
+  msKeysPrivate = hasPrivate;
   // a seed and its own xpub both entered count once
-  const seedKeys = new Set(fromSeeds.cosigners.map((c) => multisig.serExt(c.node, 0, false)));
-  const dup = parsed.cosigners.filter((c) => seedKeys.has(multisig.serExt(c.node, 0, false))).length;
-  parsed.cosigners = [...fromSeeds.cosigners, ...parsed.cosigners.filter((c) => !seedKeys.has(multisig.serExt(c.node, 0, false)))];
+  const seedKeys = new Set(fromSeeds.cosigners.map((c) => serExt(c.node, 0, false)));
+  const dup = parsed.cosigners.filter((c) => seedKeys.has(serExt(c.node, 0, false))).length;
+  parsed.cosigners = [...fromSeeds.cosigners, ...parsed.cosigners.filter((c) => !seedKeys.has(serExt(c.node, 0, false)))];
   parsed.errors = [...fromSeeds.errors, ...parsed.errors];
   if (dup) parsed.errors.push(`${dup === 1 ? 'one xpub line is' : dup + ' xpub lines are'} the xpub of a seed entered above, so it is counted once (level: note)`);
-  if (parsed.meta.threshold) $('msThreshold').value = String(parsed.meta.threshold);
+  if (parsed.meta.threshold >= 1 && parsed.meta.threshold <= 15) $('msThreshold').value = String(parsed.meta.threshold);
   if (text !== msKeysSeen) { msKeysSeen = text; if (parsed.cosigners.length >= 2 && parsed.cosigners.length <= 15) $('msGenCount').value = String(parsed.cosigners.length); } // "of N" follows newly pasted keys, but never overrides a later choice
   if (parsed.meta.script) $('msScript2').value = parsed.meta.script;
   if (parsed.meta.name && $('msName').value === 'KeyPath multisig') $('msName').value = parsed.meta.name;
   const threshold = +$('msThreshold').value, script = $('msScript2').value, cos = parsed.cosigners, n = net();
   $('msTrNote').classList.toggle('hidden', script !== 'p2tr');
-  const problems = [...parsed.errors.map((e) => (e.endsWith('(level: note)') ? { level: 'warn', text: e.replace(' (level: note)', '.') } : { level: 'bad', text: e })), ...multisig.validate(threshold, cos, S.net, script)];
+  const problems = [...parsed.errors.map((e) => (e.endsWith('(level: note)') ? { level: 'warn', text: e.replace(' (level: note)', '.') } : { level: 'bad', text: e })), ...multisig.validate(threshold, cos, S.net, script, parsed.meta)];
   $('msWarnings').innerHTML = problems.map((p) => `<div class="inputwarn${p.level === 'bad' ? ' bad' : ''}"><p>${esc(p.text)}</p></div>`).join('');
   if (problems.some((p) => p.level === 'bad')) { setMeter('msStatus', count(`${cos.length} key${cos.length === 1 ? '' : 's'} read`, 'bad')); return; }
   const d = multisig.buildDescriptors(threshold, cos, script, n.xpub);
@@ -1132,7 +1112,12 @@ function msUpdate() {
   setBox('msDesc', d.combined); setBox('msDescRecv', d.receive); setBox('msDescChange', d.change); setBox('msConfig', config);
   const chain = +$('msChain').value, rows = Math.min(100, Math.max(1, parseInt($('msRows').value, 10) || 5));
   const demo = text.trim() === msDemoKeys;
-  $('msAddrBody').innerHTML = Array.from({ length: rows }, (_, i) => { const a = multisig.multisigAddress(threshold, cos, script, chain, i, n); return `<tr><td class="idx">${chain}/${i}</td><td><span data-c="${esc(a)}">${esc(a)}</span></td></tr>`; }).join('');
+  // the address check is rebuilt only when something it depends on changed; typing the wallet's name only changes the setup file
+  const addrKey = [threshold, script, chain, rows, S.net, d.combined].join('|');
+  if (addrKey !== msAddrKey || !$('msAddrBody').children.length) {
+    $('msAddrBody').innerHTML = Array.from({ length: rows }, (_, i) => { const a = multisig.multisigAddress(threshold, cos, script, chain, i, n); return `<tr><td class="idx">${chain}/${i}</td><td><span data-c="${esc(a)}">${esc(a)}</span></td></tr>`; }).join('');
+    msAddrKey = addrKey;
+  }
   const nS = fromSeeds.cosigners.length, nX = cos.length - nS;
   const what = msModeV === 'restore' ? `rebuilt from ${nS ? nS + ' seed' + (nS === 1 ? '' : 's') : ''}${nS && nX ? ' and ' : ''}${nX ? nX + ' xpub' + (nX === 1 ? '' : 's') : ''}` : demo || $('msGen').children.length ? `built from the ${cos.length} seeds created here` : `built from the ${cos.length} pasted xpubs`;
   setMeter('msStatus', count(`${threshold} of ${cos.length} · ${multisig.MS_FORMAT[script]} · ${S.net === 'mainnet' ? 'mainnet' : 'testnet'}${demo ? ' · demo' : ''}`, demo ? 'warn' : 'ok') + note(demo ? `Demo wallet ${what}, from the public test seeds: explore it, never fund it.` : `Wallet ${what}.`));
@@ -1140,14 +1125,18 @@ function msUpdate() {
 }
 
 /* ---------------- multisig lab: what do you need to keep? ---------------- */
+// The lab's three public test seeds (entropy 0, 1 and 2) and their P2WSH multisig keys at m/48'/0'/0'/2'. The keys are written out
+// rather than derived, which would cost three PBKDF2 runs at every page load; test/run.mjs re-derives them from the seeds.
+const LAB_SEEDS = [
+  { fp: '73c5da0a', xpub: 'xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf' },
+  { fp: '88528570', xpub: 'xpub6DoGe48oaqUZqN2XCWSA92wmBW8veSMNn23eCt76bi5sxHUoHjHPQweJy4VJV293e8yNW9cbWMkSWX9TybwbuaFuo6UQFjBTg2TMGfkXsgt' },
+  { fp: 'd0e9e0c4', xpub: 'xpub6ExMwu3iRkDjWLMR6eXdqq85uAGCezZMXUnWhW8NhF3KN5pMDghg4qtfqtwZzmwXGxcAJ6J8Dhau1DrYcUnLj5qkzwQYUYPYt5rhVk7yGZD' },
+];
 function labInit() {
-  const netc = NETS.mainnet, H2 = 0x80000000;
-  const seeds = [0, 1, 2].map((k) => {
+  const netc = NETS.mainnet;
+  const seeds = LAB_SEEDS.map(({ fp, xpub }, k) => {
     const ent = new Uint8Array(16); ent[15] = k;
-    const phrase = bip39.entropyToMnemonic(ent, wordlists.english.words);
-    const root = HDKey.fromMasterSeed(bip39.mnemonicToSeedSync(phrase, ''), { private: netc.xprv, public: netc.xpub });
-    const c = multisig.cosignerFromNode(root, [48 + H2, 0 + H2, 0 + H2, 2 + H2]);
-    return { phrase, fp: c.fp, node: c.node, xpub: serExt(c.node, netc.xpub, false) };
+    return { phrase: bip39.entropyToMnemonic(ent, wordlists.english.words), fp, node: HDKey.fromExtendedKey(xpub, { private: netc.xprv, public: netc.xpub }), xpub };
   });
   const target = multisig.multisigAddress(2, seeds, 'p2wsh', 0, 0, netc);
   $('labRows').innerHTML = seeds.map((sd, i) => `<tr><td><strong>Seed ${i + 1}</strong><small>abandon × 11, ${esc(sd.phrase.split(' ').pop())}</small><span class="xk" data-lab-xk="${i}"></span></td><td><label><input type="checkbox" data-lab-seed="${i}"> the 12 words<small>fingerprint ${esc(sd.fp)}</small></label></td><td><label><input type="checkbox" data-lab-xpub="${i}"> its xpub<small>${esc(sd.xpub.slice(0, 12))}…</small></label></td></tr>`).join('');
@@ -1268,5 +1257,4 @@ selectTab('bip84');
 shamirInit();
 msInit(); labInit();
 initTips();
-window.KEYPATH = { S, address, descriptor, descChecksum, serExt, taprootOutputKey, parsePath, entropyFromString, entropyBits, crackTime };
 })();

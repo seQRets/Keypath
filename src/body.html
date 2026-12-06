@@ -1,6 +1,6 @@
 <div class="wrap">
 
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="kpEyeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#ef4444"/></linearGradient></defs></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="kpGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#ef4444"/></linearGradient></defs></svg>
 
   <div class="menu-wrap" id="menuWrap">
     <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPanel" aria-label="Menu" title="Menu">
@@ -25,7 +25,7 @@
   </div>
 
   <header class="masthead" id="top">
-    <div class="brandmark" aria-hidden="true"><svg viewBox="0 0 512 512" width="72" height="72"><defs><linearGradient id="kpGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="55%" stop-color="#f97316"/><stop offset="100%" stop-color="#ef4444"/></linearGradient></defs><rect x="16" y="16" width="480" height="480" rx="112" fill="url(#kpGrad)"/><g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"><circle cx="190" cy="256" r="74"/><path d="M264 256h176M382 256v62M440 256v50"/></g></svg></div>
+    <div class="brandmark" aria-hidden="true"><svg viewBox="0 0 512 512" width="72" height="72"><rect x="16" y="16" width="480" height="480" rx="112" fill="url(#kpGrad)"/><g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"><circle cx="190" cy="256" r="74"/><path d="M264 256h176M382 256v62M440 256v50"/></g></svg></div>
     <h1><span class="op"><span class="key">Key</span><span class="path">Path</span></span><span class="sub">BIP39 Seed Phrase Generator</span></h1>
     <p class="lede">Generate or paste a seed phrase, split it into Shamir backup shares, follow it down the BIP32 tree, and see the Bitcoin addresses it controls, legacy through Taproot. Runs entirely in this <a href="#download">file</a>, in your browser.</p>
     <nav class="topnav" aria-label="Jump to a section">
@@ -73,7 +73,7 @@
         <div class="field">
           <label class="field-label" for="entropy">Entropy<button type="button" class="tip" data-tip="entropy" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span><span class="hint">Generate fills this in. Or type your own dice, coins or cards and the phrase is rebuilt from them. Use only something genuinely random: never words, key-mashing or a birthday.</span></label>
           <div class="ta-wrap">
-            <textarea id="entropy" class="mono secret" rows="3" spellcheck="false" autocomplete="off" placeholder="e.g. 3512446213564316524352… (dice) or ahqs9dtc… (cards)"></textarea>
+            <textarea id="entropy" class="mono secret" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false" placeholder="e.g. 3512446213564316524352… (dice) or ahqs9dtc… (cards)"></textarea>
             <div class="ta-actions">
               <button type="button" class="iconbtn" id="entropyCopy" aria-label="Copy the entropy" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg></button>
               <button type="button" class="iconbtn" id="entropyQrBtn" aria-label="Show the entropy as a QR code" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v2M17 20h4M14 20h1"/></svg></button>
@@ -117,7 +117,7 @@
       <div class="field" style="margin-top:1.2rem">
         <div class="field-head"><label class="field-label" for="phrase">BIP39 mnemonic<button type="button" class="tip" data-tip="mnemonic" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span></label><button type="button" class="barbtn" id="demoBtn" title="Fill in the well-known test phrase so you can explore the whole page without creating a real seed">Try the demo phrase</button></div>
         <div class="ta-wrap">
-          <textarea id="phrase" class="mono secret" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Click Generate, or type or paste your own phrase here…"></textarea>
+          <textarea id="phrase" class="mono secret" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false" placeholder="Click Generate, or type or paste your own phrase here…"></textarea>
           <div class="ta-actions">
             <button type="button" class="iconbtn" id="phraseCopy" aria-label="Copy the phrase" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg></button>
             <button type="button" class="iconbtn" id="seedQrBtn" aria-label="Show the Seed QR" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v2M17 20h4M14 20h1"/></svg></button>
@@ -133,7 +133,7 @@
 
       <div class="field">
         <label class="field-label" for="passphrase">BIP39 passphrase<button type="button" class="tip" data-tip="passphrase" aria-label="What does this mean?">?</button> <span class="hint">optional, sometimes called the "25th word"</span></label>
-        <input type="text" id="passphrase" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Optional. Adds a second secret to your wallet: write it down and store it apart from the seed phrase.">
+        <input type="text" id="passphrase" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false" placeholder="Optional. Adds a second secret to your wallet: write it down and store it apart from the seed phrase.">
       </div>
 
     </div>
@@ -152,7 +152,7 @@
         <div class="row">
           <label class="narrow"><span class="small-label">Needed<button type="button" class="tip" data-tip="threshold" aria-label="What does this mean?">?</button></span><select id="shThreshold"></select></label>
           <label class="narrow"><span class="small-label">Of shares<button type="button" class="tip" data-tip="sharecount" aria-label="What does this mean?">?</button></span><select id="shCount"></select></label>
-          <label class="grow"><span class="small-label">Share passphrase<button type="button" class="tip" data-tip="sharepass" aria-label="What does this mean?">?</button> <span class="hint">optional</span></span><input type="text" id="shPass" class="secret" autocomplete="off" spellcheck="false" placeholder="Optional"></label>
+          <label class="grow"><span class="small-label">Share passphrase<button type="button" class="tip" data-tip="sharepass" aria-label="What does this mean?">?</button> <span class="hint">optional</span></span><input type="text" id="shPass" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false" placeholder="Optional"></label>
           <button type="button" class="btn primary" id="shMake">Create shares</button>
           <button type="button" class="btn hidden" id="shSharesEye" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></svg>Reveal shares</button>
         </div>
@@ -165,9 +165,9 @@
       <div id="shamirRecover" class="tabpanel hidden">
         <div class="field">
           <label class="field-label" for="shInput">Shares<button type="button" class="tip" data-tip="shares" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span><span class="hint">one share per line, in any order</span></label>
-          <textarea id="shInput" class="mono secret" rows="5" spellcheck="false" autocomplete="off" placeholder="shadow pistol academic always adequate wildlife fancy gross oasis cylinder mustang wrist rescue view short owner flip making coding armed&#10;shadow pistol academic acid actress prayer class unknown daughter sweater depict flip twice unkind craft early superior advocate guest smoking"></textarea>
+          <textarea id="shInput" class="mono secret" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false" placeholder="shadow pistol academic always adequate wildlife fancy gross oasis cylinder mustang wrist rescue view short owner flip making coding armed&#10;shadow pistol academic acid actress prayer class unknown daughter sweater depict flip twice unkind craft early superior advocate guest smoking"></textarea>
         </div>
-        <div class="field"><label class="field-label" for="shPassR">Share passphrase<button type="button" class="tip" data-tip="sharepass" aria-label="What does this mean?">?</button> <span class="hint">only if one was used when splitting</span></label><input type="text" id="shPassR" class="secret" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label class="field-label" for="shPassR">Share passphrase<button type="button" class="tip" data-tip="sharepass" aria-label="What does this mean?">?</button> <span class="hint">only if one was used when splitting</span></label><input type="text" id="shPassR" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false"></div>
         <div class="meter" id="shRecStatus"></div>
         <div class="field" style="margin-top:1rem"><label class="field-label">Recovered entropy<button type="button" class="tip" data-tip="entropy" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span></label>
           <div class="term hx secret" id="shRecHex"><button class="copy" data-copy="shRecHex" type="button">copy</button><span class="ph">Paste enough shares above.</span></div></div>
@@ -183,7 +183,7 @@
     <div class="console-bar"><span class="n">3</span> Seed &amp; master key<button type="button" class="tip" data-tip="seed" aria-label="What does this mean?">?</button><div class="bar-actions"><button type="button" class="barbtn eye" aria-pressed="false"><svg class="ic-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ic-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.8A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.2 3.9M6.6 6.6C4 8.4 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.1-.9"/></svg><span>Hide</span></button></div></div>
     <div class="console-body">
       <div class="fp-row">
-        <div class="fp-box" id="fpBox"><span class="fp-label">Master fingerprint<button type="button" class="tip" data-tip="fingerprint" aria-label="What does this mean?">?</button></span><span class="fp-value" id="fpValue">—</span></div>
+        <div class="fp-box"><span class="fp-label">Master fingerprint<button type="button" class="tip" data-tip="fingerprint" aria-label="What does this mean?">?</button></span><span class="fp-value" id="fpValue">—</span></div>
       </div>
       <div class="field">
         <label class="field-label">BIP39 seed<button type="button" class="tip" data-tip="seed" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span><span class="hint">64 bytes, <span data-tip="hex" class="gloss">hexadecimal</span></span></label>
@@ -195,12 +195,12 @@
       </div>
       <div class="field">
         <label class="field-label">BIP32 root key<button type="button" class="tip" data-tip="rootkey" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span><span class="hint">Editable: paste an xprv or xpub to start from a key instead of a phrase.</span></label>
-        <div class="term secret" id="rootOut" contenteditable="true" spellcheck="false"></div>
+        <div class="term secret" id="rootOut" contenteditable="true" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false"></div>
         <div class="meter" id="rootStatus"></div>
       </div>
       <dl class="kv" id="rootInfo"></dl>
 
-      <details class="adv" id="bip85Details">
+      <details class="adv">
         <summary>BIP85: derive a new phrase from this master key<button type="button" class="tip" data-tip="bip85" aria-label="What does this mean?">?</button></summary>
         <div class="adv-body">
           <p class="help">BIP85 turns one master phrase into any number of independent child phrases, one per index; back up only the master, and every child can be recreated from it. To use a derived phrase, paste it into the phrase field above.</p>
@@ -275,7 +275,7 @@
           </div>
           <div class="check-row centered" style="margin-top:0.4rem">
             <label class="check hidden" id="slipWrap"><input type="checkbox" id="slip132"> <span id="slipNames">xpub ↔ zpub</span><button type="button" class="tip" data-tip="slip132" aria-label="What does this mean?">?</button></label>
-            <label class="check" id="originWrap"><input type="checkbox" id="originBox"> Show [fingerprint/path] in front<button type="button" class="tip" data-tip="keyorigin" aria-label="What does this mean?">?</button></label>
+            <label class="check"><input type="checkbox" id="originBox"> Show [fingerprint/path] in front<button type="button" class="tip" data-tip="keyorigin" aria-label="What does this mean?">?</button></label>
           </div>
 
           <div id="descWrap">
@@ -329,7 +329,7 @@
         <button type="button" class="btn small" id="csvCopyBtn">Copy CSV</button>
       </div>
       <div class="tablewrap" id="tableWrap">
-        <table id="addrTable">
+        <table>
           <thead><tr><th class="col-path">Path<button type="button" class="tip" data-tip="pathcol" aria-label="What does this mean?">?</button></th><th class="col-addr">Address<button type="button" class="tip" data-tip="address" aria-label="What does this mean?">?</button></th><th class="col-pub">Public key<button type="button" class="tip" data-tip="pubkey" aria-label="What does this mean?">?</button></th><th class="col-priv">Private key (WIF)<button type="button" class="tip" data-tip="wif" aria-label="What does this mean?">?</button></th></tr></thead>
           <tbody id="addrBody"></tbody>
         </table>
@@ -354,7 +354,7 @@
       </div></div>
       <p class="console-intro ms-build" style="margin-top:1rem">Paste each device's xpub into the box below, or let KeyPath create all the seeds; <strong>creating each seed on its own device is safer</strong>, because seeds created here all pass through this computer.</p>
       <p class="console-intro ms-restore" style="margin-top:1rem">Enter whatever remains of the wallet — seeds, xpubs, a setup file, or a mix — and KeyPath rebuilds its addresses and its configuration.</p>
-      <details class="adv ms-build" id="msHowto">
+      <details class="adv ms-build">
         <summary>How a multisig wallet is set up</summary>
         <div class="adv-body">
           <div class="limits" style="margin-top:0.9rem">
@@ -398,10 +398,10 @@
         <p class="help" style="margin:0.6rem 0 0">Type or paste each seed into its own card, in any language, with its passphrase if it has one.</p>
         <div id="msRs" class="share-list"></div>
       </div>
-      <div class="field" style="margin-top:1.1rem" id="msKeysField">
+      <div class="field" style="margin-top:1.1rem">
         <div class="field-head"><label class="field-label" for="msKeys">Xpubs<button type="button" class="tip" data-tip="xpub" aria-label="What does this mean?">?</button> <span class="badge pub-badge" data-tip="public">public</span><span class="hint ms-build">Each device's xpub goes on its own line; Create the seeds here fills this in. Never paste seeds here.</span><span class="hint ms-restore">Paste one xpub per line, or a whole setup file; leave this empty if every seed is entered above.</span></label></div>
         <div class="ta-wrap">
-          <textarea id="msKeys" class="mono" rows="5" spellcheck="false" autocomplete="off" placeholder="[73c5da0a/48h/0h/0h/2h]xpub6E64WfdQwBGz…&#10;[a1b2c3d4/48h/0h/0h/2h]xpub6Dk3…"></textarea>
+          <textarea id="msKeys" class="mono" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false" placeholder="[73c5da0a/48h/0h/0h/2h]xpub6E64WfdQwBGz…&#10;[a1b2c3d4/48h/0h/0h/2h]xpub6Dk3…"></textarea>
           <div class="ta-actions">
             <button type="button" class="iconbtn" data-qr="msKeys" data-qrtitle="Multisig xpubs" aria-label="Show the xpubs as a QR code"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v2M17 20h4M14 20h1"/></svg></button>
           </div>
@@ -449,7 +449,7 @@
         <button type="button" class="barbtn" data-lab="0,0,0|1,1,1|0">3 xpubs, no seed</button>
         <button type="button" class="barbtn" id="labClear">Clear</button>
       </div>
-      <div class="tablewrap"><table class="lab" id="labTable"><thead><tr><th>Seed</th><th>I have the seed</th><th>I have its xpub</th></tr></thead><tbody id="labRows"></tbody></table></div>
+      <div class="tablewrap"><table class="lab"><thead><tr><th>Seed</th><th>I have the seed</th><th>I have its xpub</th></tr></thead><tbody id="labRows"></tbody></table></div>
       <p class="help" style="margin:0.6rem 0 0">An xpub can always be produced from its seed, but a seed can never be produced from its xpub.</p>
       <label class="check" style="margin-top:0.8rem"><input type="checkbox" id="labDef"> I have the wallet configuration <span class="hint">(the descriptor or setup file, which holds all three xpubs and no seeds)</span></label>
       <div id="labVerdict" class="limits" style="margin-top:1rem"></div>
@@ -511,7 +511,7 @@
 
   <section class="section" id="about">
     <h2>KeyPath glossary</h2>
-    <details class="adv defs">
+    <details class="adv">
       <summary>Show all definitions</summary>
       <div class="adv-body"><dl class="deflist" id="defList"></dl></div>
     </details>
@@ -532,7 +532,7 @@
       </div>
     </div>
     <div class="foot-bottom">
-      <span class="credit">KeyPath v__VERSION__ · MIT licensed. Crypto by <strong>noble</strong> and <strong>scure</strong>, bundled into this file.</span>
+      <span>KeyPath v__VERSION__ · MIT licensed. Crypto by <strong>noble</strong> and <strong>scure</strong>, bundled into this file.</span>
       <span>Provided "as is", without warranty. Verify addresses in a second tool before sending significant funds.</span>
     </div>
   </footer>

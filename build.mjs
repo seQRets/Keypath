@@ -13,6 +13,7 @@ const r = await build({
   target: ['es2020'],
   write: false,
   legalComments: 'none',
+  charset: 'utf8', // the wordlists as UTF-8 text, not \uXXXX escapes: 75 KB smaller; the page declares UTF-8
 });
 const esc = (s) => s.replace(/<\/script/gi, '<\\/script');
 const lib = r.outputFiles[0].text;

@@ -10,17 +10,12 @@ import { wordlist as italian } from '@scure/bip39/wordlists/italian.js';
 import { wordlist as korean } from '@scure/bip39/wordlists/korean.js';
 import { wordlist as czech } from '@scure/bip39/wordlists/czech.js';
 import { wordlist as portuguese } from '@scure/bip39/wordlists/portuguese.js';
-import { HDKey, HARDENED_OFFSET } from '@scure/bip32';
+import { HDKey } from '@scure/bip32';
 import { secp256k1, schnorr } from '@noble/curves/secp256k1.js';
-import { sha256, sha512 } from '@noble/hashes/sha2.js';
-import { ripemd160 } from '@noble/hashes/legacy.js';
-import { hmac } from '@noble/hashes/hmac.js';
-import { pbkdf2 } from '@noble/hashes/pbkdf2.js';
-import { randomBytes } from '@noble/hashes/utils.js';
-import { base58check as mkBase58check, bech32, bech32m, hex, utf8 } from '@scure/base';
-
-const base58check = mkBase58check(sha256);
-const hash160 = (b) => ripemd160(sha256(b));
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bech32, bech32m, hex } from '@scure/base';
+import * as keys from './keys.js';
+const { base58check, hash160 } = keys;
 
 export const wordlists = {
   english: { name: 'English', words: english },
@@ -36,9 +31,8 @@ export const wordlists = {
 };
 
 export {
-  bip39, HDKey, HARDENED_OFFSET, secp256k1, schnorr,
-  sha256, sha512, ripemd160, hmac, pbkdf2, randomBytes,
-  base58check, bech32, bech32m, hex, utf8, hash160,
+  bip39, HDKey, secp256k1, schnorr, sha256,
+  base58check, bech32, bech32m, hex, hash160, keys,
 };
 import * as slip39 from './slip39.js';
 export { slip39 };

@@ -54,11 +54,31 @@ export function entropyFromString(raw, baseStr) {
   return { binaryStr, cleanStr, cleanHtml, hashStr: hashStr ?? cleanStr, base, bitsPerEvent: base.bitsPerEvent };
 }
 
+// Cards drawn from one deck cannot repeat, so k distinct cards carry log2(52!/(52-k)!) bits, less than k × log2(52)
+// (23 cards are 122.8 bits, not 131). A repeated card means the deck was reshuffled between draws, and every card then counts in full.
+export const oneDeck = (base) => base.asInt === 52 && new Set(base.events.map((c) => c.toLowerCase())).size === base.events.length;
+// The bits of entropy in the input, as the hashed modes count them (unrounded).
+export function fullBitsExact(base) {
+  const k = base.events.length;
+  if (!oneDeck(base)) return k * Math.log2(base.asInt);
+  let b = 0; for (let i = 0; i < k; i++) b += Math.log2(52 - i);
+  return b;
+}
+export const fullBitsOf = (base) => Math.floor(fullBitsExact(base) + 1e-9);
+// How many more events the input needs to reach `needBits` (whole cards from the same deck while it lasts, then reshuffled ones).
+export function moreEventsFor(base, needBits) {
+  const per = Math.log2(base.asInt);
+  if (!oneDeck(base)) return Math.max(0, Math.ceil((needBits - fullBitsExact(base)) / per - 1e-9));
+  let b = fullBitsExact(base), k = base.events.length, m = 0;
+  while (Math.floor(b + 1e-9) < needBits) { b += k < 52 ? Math.log2(52 - k) : per; k++; m++; }
+  return m;
+}
+
 const hexOf = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 // Turn parsed entropy into BIP39 entropy bytes for the chosen mode.
 // lenSel: 'raw' (Coleman's unbiased bits, trailing, no hash) or a word count (SHA-256 of hashStr, leading bits).
 export function entropyBits(e, lenSel) {
-  const fullBits = Math.floor(e.base.events.length * Math.log2(e.base.asInt));
+  const fullBits = fullBitsOf(e.base);
   let bits = e.binaryStr, weak = false;
   const hashed = lenSel !== 'raw';
   if (hashed) {
@@ -66,8 +86,9 @@ export function entropyBits(e, lenSel) {
     bits = BigInt('0x' + hexOf(sha256(new TextEncoder().encode(e.hashStr)))).toString(2).padStart(256, '0').substring(0, n);
     weak = n > fullBits;
   }
-  const usable = Math.min(256, Math.floor(bits.length / 32) * 32);
-  if (usable < 128) return { hashed, bits, fullBits, usable, weak, entBytes: null, needMore: Math.ceil((128 - bits.length) / e.bitsPerEvent) };
+  // never more bits than the input holds: raw card bits assume every card can come up each time, which one deck does not allow
+  const usable = Math.min(256, Math.floor(bits.length / 32) * 32, Math.floor(fullBits / 32) * 32);
+  if (usable < 128) return { hashed, bits, fullBits, usable, weak, entBytes: null, needMore: Math.max(1, Math.ceil((128 - Math.min(bits.length, fullBits)) / e.bitsPerEvent)) };
   const bin = bits.substring(bits.length - usable);
   const entBytes = new Uint8Array(usable / 8); for (let i = 0; i < entBytes.length; i++) entBytes[i] = parseInt(bin.substring(i * 8, i * 8 + 8), 2);
   return { hashed, bits, fullBits, usable, weak, entBytes, needMore: 0 };
