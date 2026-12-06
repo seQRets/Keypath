@@ -89,7 +89,7 @@ body {
   -webkit-font-smoothing: antialiased;
   padding: 0 1.25rem 0;
 }
-.wrap { max-width: 840px; margin: 0 auto; }
+.wrap { max-width: 1280px; margin: 0 auto; }
 ::selection { background: var(--accent); color: #14170f; }
 a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
 a:hover { color: var(--accent-ink); text-decoration-color: var(--accent); }
@@ -312,6 +312,7 @@ tr:last-child td { border-bottom: 0; }
 tr:hover td { background: color-mix(in srgb, var(--accent-wash) 55%, transparent); }
 td.path { color: var(--ink-soft); white-space: nowrap; }
 td.addr { color: var(--ink); font-weight: 500; }
+@media (min-width: 1024px) { td.addr { white-space: nowrap; word-break: normal; overflow-wrap: normal; } } /* on a wide screen an address reads on one line; the keys beside it wrap */
 td.pub { color: var(--ink-soft); }
 td.priv { color: var(--danger); }
 td span[data-c] { cursor: copy; }
