@@ -104,22 +104,23 @@ function detectLang(words) {
 
 /* ---------------- chrome ---------------- */
 /* ---------------- top-right menu ---------------- */
-/* theme: "system" is the default and follows the computer live; a click cycles system -> dark -> blue -> dim -> light -> system.
-   Dim blue and dim gray are the dark theme with data-tone="blue" or "dim", which lift the page from black to navy or charcoal. */
+/* theme: "system" is the default and follows the computer live; the menu's picker chooses system, dark, dim or light.
+   Dim is the dark theme with data-tone="dim", which lifts the page from black to charcoal. */
 const themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-function themeMode() { try { const s = localStorage.getItem('keypath-theme'); return ['dark', 'blue', 'dim', 'light'].includes(s) ? s : 'system'; } catch (e) { return 'system'; } }
-function themeLabel() { $('themeBtn').querySelector('span').textContent = { system: 'Dark mode', dark: 'Dim blue mode', blue: 'Dim gray mode', dim: 'Light mode', light: 'System theme' }[themeMode()]; }
+const THEMES = ['system', 'dark', 'dim', 'light'];
+function themeMode() { try { const s = localStorage.getItem('keypath-theme'); return THEMES.includes(s) ? s : 'system'; } catch (e) { return 'system'; } }
 function applyTheme(mode) {
   // a downloaded copy (file:) defaults to dark: offline browsers often hide or block the system preference
-  const dark = mode === 'dark' || mode === 'blue' || mode === 'dim' || (mode === 'system' && (location.protocol === 'file:' || (themeMedia && themeMedia.matches)));
+  const dark = mode === 'dark' || mode === 'dim' || (mode === 'system' && (location.protocol === 'file:' || (themeMedia && themeMedia.matches)));
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  if (mode === 'dim' || mode === 'blue') document.documentElement.setAttribute('data-tone', mode); else document.documentElement.removeAttribute('data-tone');
-  themeLabel();
+  if (mode === 'dim') document.documentElement.setAttribute('data-tone', 'dim'); else document.documentElement.removeAttribute('data-tone');
+  for (const b of $('themePick').querySelectorAll('.mode-btn')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
 }
-$('themeBtn').addEventListener('click', () => {
-  const next = { system: 'dark', dark: 'blue', blue: 'dim', dim: 'light', light: 'system' }[themeMode()];
-  try { if (next === 'system') localStorage.removeItem('keypath-theme'); else localStorage.setItem('keypath-theme', next); } catch (e) {}
-  applyTheme(next);
+$('themePick').addEventListener('click', (e) => {
+  const b = e.target.closest('.mode-btn'); if (!b) return;
+  const mode = b.dataset.mode;
+  try { if (mode === 'system') localStorage.removeItem('keypath-theme'); else localStorage.setItem('keypath-theme', mode); } catch (e2) {}
+  applyTheme(mode);
 });
 if (themeMedia && themeMedia.addEventListener) themeMedia.addEventListener('change', () => { if (themeMode() === 'system') applyTheme('system'); });
 applyTheme(themeMode()); // re-applied at boot so the theme is right even where storage is blocked (e.g. a downloaded file on file://)

@@ -7,8 +7,8 @@
 <meta name="description" content="KeyPath: generate or inspect a BIP39 seed phrase, back it up with SLIP-39 Shamir shares, and derive BIP32 keys and Bitcoin addresses, legacy through Taproot. Single file, runs entirely offline in your browser.">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vwZEyyC0FsiJ/GKU/XW+fGZLaxzAy4tQN02p1UKtlw4=' 'sha256-YGlolORsPq0dgke+6PGe8gHDOl0g3m3B689ozs+y0tc=' 'sha256-6HvFfEb1HXMo0/2ieBI+iDwOGdvZvay9+4sRzIn+XaQ='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<script>try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var dk=t==="dark"||(t!=="light"&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");if(t==="dim"||t==="blue")document.documentElement.setAttribute("data-tone",t);</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6jSgg9rY15aibNY/BMC/lduBRZqWBS5UQsoqhMutttM=' 'sha256-YGlolORsPq0dgke+6PGe8gHDOl0g3m3B689ozs+y0tc=' 'sha256-WDc9pL5XgAWaj+3vOgx6Ek+ywTdO4DfmCl8Pn8H/veY='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<script>try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var dk=t==="dark"||(t!=="light"&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");if(t==="dim")document.documentElement.setAttribute("data-tone","dim");</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbbf24'/><stop offset='.55' stop-color='%23f97316'/><stop offset='1' stop-color='%23ef4444'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(%23g)'/><g fill='none' stroke='%23fff' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'><circle cx='190' cy='256' r='74'/><path d='M264 256h176M382 256v62M440 256v50'/></g></svg>">
 <style>
 :root {
@@ -107,20 +107,25 @@ code { font-family: var(--mono); font-size: 0.92em; background: var(--panel-sunk
 .menu-btn[aria-expanded="true"] .ic-burger { display: none; }
 .menu-btn[aria-expanded="true"] .ic-x { display: block; }
 @media (pointer: coarse) { .menu-btn { width: 46px; height: 46px; } }
-.menu-panel { position: absolute; top: calc(100% + 0.5rem); right: 0; min-width: 210px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-lift); padding: 0.35rem; display: grid; gap: 0.1rem; }
+.menu-panel { position: absolute; top: calc(100% + 0.5rem); right: 0; min-width: 250px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-lift); padding: 0.35rem; display: grid; gap: 0.1rem; }
 .menu-panel[hidden] { display: none; }
 .menu-item { display: flex; align-items: center; gap: 0.65rem; width: 100%; text-align: left; font-family: var(--sans); font-size: 0.9rem; font-weight: 500; color: var(--ink); background: transparent; border: 0; border-radius: var(--radius-sm); padding: 0.6rem 0.75rem; cursor: pointer; text-decoration: none; transition: background .12s ease; }
 .menu-item:hover { background: var(--panel-sunk); }
 .menu-item svg { width: 17px; height: 17px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--ink-soft); }
 .menu-item .mi-q { width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--ink-soft); font-size: 0.66rem; font-weight: 700; color: var(--ink-soft); flex-shrink: 0; }
-.menu-item .ic-eye-off, .menu-item .ic-sun { display: none; }
+.menu-item .ic-eye-off { display: none; }
 #menuHide[aria-pressed="true"] { color: var(--danger); }
 #menuHide[aria-pressed="true"] svg { color: var(--danger); }
 #menuHide[aria-pressed="true"] .ic-eye { display: none; }
 #menuHide[aria-pressed="true"] .ic-eye-off { display: block; }
 #tipsBtn[aria-pressed="true"] .mi-q { color: var(--accent-ink); border-color: var(--accent-ink); }
-:root[data-theme="dark"] .menu-item .ic-moon { display: none; }
-:root[data-theme="dark"] .menu-item .ic-sun { display: block; }
+/* theme picker: a labelled row of four switches inside the menu; picking one applies it at once and leaves the menu open */
+.menu-theme { display: grid; gap: 0.45rem; padding: 0.55rem 0.75rem 0.65rem; }
+.menu-theme-lbl { display: flex; align-items: center; gap: 0.65rem; font-family: var(--sans); font-size: 0.9rem; font-weight: 500; color: var(--ink); }
+.menu-theme-lbl svg { width: 17px; height: 17px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; color: var(--ink-soft); }
+.menu-theme-lbl svg .half { fill: currentColor; stroke: none; }
+.menu-theme .theme-pick { display: flex; flex-wrap: nowrap; }
+.menu-theme .theme-pick .mode-btn { flex: 1 1 auto; padding: 0.3rem 0.5rem; font-size: 0.8rem; }
 @media (pointer: coarse) { .menu-item { padding: 0.75rem 0.8rem; font-size: 0.95rem; } }
 
 /* header-bar eye button */
@@ -624,7 +629,7 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 :root[data-theme="light"] .chip[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-ink); box-shadow: none; }
 :root[data-theme="light"] .qr-wrap { box-shadow: 0 0 0 1px var(--line); } /* a white tile on a white modal needs an edge */
 :root[data-theme="light"] .modal-backdrop { background: rgba(9, 9, 11, 0.45); backdrop-filter: blur(6px); }
-/* Dim gray theme: between true black and light. It is the dark theme (data-theme="dark", so every dark rule above applies)
+/* Dim theme: between true black and light. It is the dark theme (data-theme="dark", so every dark rule above applies)
    with data-tone="dim" lifting the page to warm charcoal: solid cards instead of glass, a faint amber glow, softer shadows.
    Every text colour keeps at least 4.5:1 contrast on the cards. */
 :root[data-tone="dim"] {
@@ -654,52 +659,6 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 :root[data-tone="dim"] .modal-card { background: var(--panel); }
 :root[data-tone="dim"] .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
 :root[data-tone="dim"] .tipbox { background: #18181b; }
-/* Dim blue theme: the dark theme (data-theme="dark") with data-tone="blue". Deep ocean navy, glass cards over a warm gold and
-   aqua glow from the top-left corner and a blue one from the top-right, and a gold -> aqua -> blue brand gradient in place of
-   amber -> red. Every text colour keeps at least 4.5:1 contrast on the cards. */
-:root[data-tone="blue"] {
-  --bg: #0d2130;
-  --bg-grad: radial-gradient(1000px 640px at 0% 0%, rgba(253,202,124,0.16), rgba(79,205,208,0.08) 42%, rgba(13,33,48,0) 72%), radial-gradient(900px 600px at 100% 0%, rgba(61,143,224,0.16), rgba(13,33,48,0) 66%);
-  --ink: #eef7f8;
-  --ink-soft: #a6c3cc;
-  --ink-faint: #87a8b3;
-  --panel: #14304a;
-  --panel-sunk: #112a3e;
-  --line: rgba(125,211,252,0.14);
-  --line-soft: rgba(125,211,252,0.08);
-  --term-bg: #0b1c2a;
-  --term-text: #e3eef0;
-  --term-dim: #93b1ba;
-  --term-hex: #8ce6d2;
-  --term-line: rgba(125,211,252,0.14);
-  --accent: #4fcdd0;
-  --accent-ink: #4fcdd0;
-  --accent-wash: rgba(79,205,208,0.12);
-  --danger: #fb7185;
-  --danger-wash: rgba(251,113,133,0.12);
-  --ok: #4ade80;
-  --ok-wash: rgba(74,222,128,0.10);
-  --grad: linear-gradient(to bottom right, #fdca7c, #4fcdd0 58%, #3d8fe0);
-  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px -14px rgba(0,0,0,.55);
-  --shadow-lift: 0 1px 2px rgba(0,0,0,.3), 0 20px 44px -18px rgba(0,0,0,.7);
-}
-:root[data-tone="blue"] #kpGrad stop:nth-child(1) { stop-color: #fdca7c; }
-:root[data-tone="blue"] #kpGrad stop:nth-child(2) { stop-color: #4fcdd0; }
-:root[data-tone="blue"] #kpGrad stop:nth-child(3) { stop-color: #3d8fe0; }
-:root[data-tone="blue"] .brandmark svg { filter: drop-shadow(0 8px 26px rgba(79,205,208,.38)); }
-:root[data-tone="blue"] h1 .op .path { background-image: linear-gradient(#ffffff 0%, #bfe3ea 100%); }
-:root[data-tone="blue"] h1 .op .key, :root[data-tone="blue"] .foot-brand .fb-name .op .key { background-image: var(--grad); }
-:root[data-tone="blue"] .console { background: rgba(20,48,74,0.72); box-shadow: var(--shadow); } /* glass: the glow shows through */
-:root[data-tone="blue"] .console-bar { background: rgba(125,211,252,0.04); }
-:root[data-tone="blue"] .menu-panel, :root[data-tone="blue"] .menu-btn, :root[data-tone="blue"] .modal-card { background: var(--panel); }
-:root[data-tone="blue"] .modal-backdrop { background: rgba(4, 14, 22, 0.7); }
-:root[data-tone="blue"] .tipbox { background: #08161f; border-color: rgba(125,211,252,0.18); }
-:root[data-tone="blue"] .tipbox strong { color: var(--accent-ink); }
-:root[data-tone="blue"] .barbtn { border-color: rgba(125,211,252,0.18); }
-:root[data-tone="blue"] .barbtn:hover, :root[data-tone="blue"] .chip:hover { border-color: var(--accent); color: var(--accent-ink); }
-:root[data-tone="blue"] .barbtn[aria-pressed="true"], :root[data-tone="blue"] .chip[aria-pressed="true"] { background: rgba(79,205,208,0.14); border-color: var(--accent); color: var(--accent-ink); }
-:root[data-tone="blue"] .chip { border-color: rgba(125,211,252,0.14); }
-:root[data-tone="blue"] input[type="text"], :root[data-tone="blue"] input[type="number"], :root[data-tone="blue"] select, :root[data-tone="blue"] textarea, :root[data-tone="blue"] .gen-strip select, :root[data-tone="blue"] .gen-strip input { background-color: rgba(8,22,31,0.45); border-color: rgba(125,211,252,0.16); }
 :root[data-theme] input.bad, :root[data-theme] textarea.bad { border-color: var(--danger); } /* after the themed field rules, which would otherwise hide the red edge of an invalid entry */
 
 </style>
@@ -721,11 +680,10 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
         <span>Hide private info</span>
       </button>
       <button class="menu-item" id="tipsBtn" type="button" aria-pressed="true"><span class="mi-q" aria-hidden="true">?</span><span>Tooltips on</span></button>
-      <button class="menu-item" id="themeBtn" type="button">
-        <svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.5A8.6 8.6 0 1 1 9.5 3.4a6.9 6.9 0 0 0 11.1 11.1z"/></svg>
-        <svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5"/></svg>
-        <span>Dark mode</span>
-      </button>
+      <div class="menu-theme" role="group" aria-labelledby="themeLbl">
+        <span class="menu-theme-lbl" id="themeLbl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="half" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>Theme</span>
+        <div class="mode-toggle theme-pick" id="themePick"><button type="button" class="mode-btn" data-mode="system" aria-pressed="false">System</button><button type="button" class="mode-btn" data-mode="dark" aria-pressed="false">Dark</button><button type="button" class="mode-btn" data-mode="dim" aria-pressed="false">Dim</button><button type="button" class="mode-btn" data-mode="light" aria-pressed="false">Light</button></div>
+      </div>
       <a class="menu-item" href="#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span>Download</span></a>
       <a class="menu-item" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Back to top</span></a>
     </div>
@@ -21954,22 +21912,23 @@ function detectLang(words) {
 
 /* ---------------- chrome ---------------- */
 /* ---------------- top-right menu ---------------- */
-/* theme: "system" is the default and follows the computer live; a click cycles system -> dark -> blue -> dim -> light -> system.
-   Dim blue and dim gray are the dark theme with data-tone="blue" or "dim", which lift the page from black to navy or charcoal. */
+/* theme: "system" is the default and follows the computer live; the menu's picker chooses system, dark, dim or light.
+   Dim is the dark theme with data-tone="dim", which lifts the page from black to charcoal. */
 const themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-function themeMode() { try { const s = localStorage.getItem('keypath-theme'); return ['dark', 'blue', 'dim', 'light'].includes(s) ? s : 'system'; } catch (e) { return 'system'; } }
-function themeLabel() { $('themeBtn').querySelector('span').textContent = { system: 'Dark mode', dark: 'Dim blue mode', blue: 'Dim gray mode', dim: 'Light mode', light: 'System theme' }[themeMode()]; }
+const THEMES = ['system', 'dark', 'dim', 'light'];
+function themeMode() { try { const s = localStorage.getItem('keypath-theme'); return THEMES.includes(s) ? s : 'system'; } catch (e) { return 'system'; } }
 function applyTheme(mode) {
   // a downloaded copy (file:) defaults to dark: offline browsers often hide or block the system preference
-  const dark = mode === 'dark' || mode === 'blue' || mode === 'dim' || (mode === 'system' && (location.protocol === 'file:' || (themeMedia && themeMedia.matches)));
+  const dark = mode === 'dark' || mode === 'dim' || (mode === 'system' && (location.protocol === 'file:' || (themeMedia && themeMedia.matches)));
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  if (mode === 'dim' || mode === 'blue') document.documentElement.setAttribute('data-tone', mode); else document.documentElement.removeAttribute('data-tone');
-  themeLabel();
+  if (mode === 'dim') document.documentElement.setAttribute('data-tone', 'dim'); else document.documentElement.removeAttribute('data-tone');
+  for (const b of $('themePick').querySelectorAll('.mode-btn')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
 }
-$('themeBtn').addEventListener('click', () => {
-  const next = { system: 'dark', dark: 'blue', blue: 'dim', dim: 'light', light: 'system' }[themeMode()];
-  try { if (next === 'system') localStorage.removeItem('keypath-theme'); else localStorage.setItem('keypath-theme', next); } catch (e) {}
-  applyTheme(next);
+$('themePick').addEventListener('click', (e) => {
+  const b = e.target.closest('.mode-btn'); if (!b) return;
+  const mode = b.dataset.mode;
+  try { if (mode === 'system') localStorage.removeItem('keypath-theme'); else localStorage.setItem('keypath-theme', mode); } catch (e2) {}
+  applyTheme(mode);
 });
 if (themeMedia && themeMedia.addEventListener) themeMedia.addEventListener('change', () => { if (themeMode() === 'system') applyTheme('system'); });
 applyTheme(themeMode()); // re-applied at boot so the theme is right even where storage is blocked (e.g. a downloaded file on file://)
