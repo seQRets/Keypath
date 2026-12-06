@@ -7,8 +7,8 @@
 <meta name="description" content="KeyPath: generate or inspect a BIP39 seed phrase, back it up with SLIP-39 Shamir shares, and derive BIP32 keys and Bitcoin addresses, legacy through Taproot. Single file, runs entirely offline in your browser.">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6jSgg9rY15aibNY/BMC/lduBRZqWBS5UQsoqhMutttM=' 'sha256-YGlolORsPq0dgke+6PGe8gHDOl0g3m3B689ozs+y0tc=' 'sha256-udTiqUqwdiEL++n7nRG0xWuOmsaNLe45mCvPVTh0KFU='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<script>try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var dk=t==="dark"||(t!=="light"&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");if(t==="dim")document.documentElement.setAttribute("data-tone","dim");</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vwZEyyC0FsiJ/GKU/XW+fGZLaxzAy4tQN02p1UKtlw4=' 'sha256-YGlolORsPq0dgke+6PGe8gHDOl0g3m3B689ozs+y0tc=' 'sha256-6HvFfEb1HXMo0/2ieBI+iDwOGdvZvay9+4sRzIn+XaQ='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<script>try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var dk=t==="dark"||(t!=="light"&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");if(t==="dim"||t==="blue")document.documentElement.setAttribute("data-tone",t);</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbbf24'/><stop offset='.55' stop-color='%23f97316'/><stop offset='1' stop-color='%23ef4444'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(%23g)'/><g fill='none' stroke='%23fff' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'><circle cx='190' cy='256' r='74'/><path d='M264 256h176M382 256v62M440 256v50'/></g></svg>">
 <style>
 :root {
@@ -36,6 +36,7 @@
   --ok-wash: #ecfdf5;
   --on-accent: #000; /* text on the accent colour */
   --on-ink: #fff; /* text on the ink colour (toast, tips) */
+  --grad: linear-gradient(to bottom right, #f59e0b, #f97316 55%, #ef4444); /* the brand gradient on primary buttons, step badges and selected switches */
   --radius: 6px;
   --radius-sm: 4px;
   --radius-xs: 3px; /* the smallest badges */
@@ -162,7 +163,7 @@ h1 .sub { display: block; font-family: var(--sans); font-size: 1.15rem; font-wei
 /* ---------- console cards ---------- */
 .console { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-lift); overflow: hidden; margin-top: 1.75rem; scroll-margin-top: 1.5rem; }
 .console-bar { display: flex; align-items: center; gap: 0.55rem; padding: 0.7rem 1.1rem; background: var(--panel-sunk); border-bottom: 1px solid var(--line-soft); font-size: 1.08rem; font-weight: 600; color: var(--ink-soft); }
-.console-bar .n { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: linear-gradient(to bottom right, #f59e0b, #f97316 55%, #ef4444); color: #000; font-family: var(--sans); font-size: 0.82rem; font-weight: 800; letter-spacing: 0; margin-right: 0.2rem; flex: 0 0 auto; } /* a step badge, so "1 Recovery phrase" cannot read as "one recovery phrase" */
+.console-bar .n { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--grad); color: #000; font-family: var(--sans); font-size: 0.82rem; font-weight: 800; letter-spacing: 0; margin-right: 0.2rem; flex: 0 0 auto; } /* a step badge, so "1 Recovery phrase" cannot read as "one recovery phrase" */
 .bar-actions { margin-left: auto; display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
 .barbtn { font-family: var(--sans); font-weight: 600; padding: 0.28rem 0.75rem; border-radius: var(--pill); border: 1.5px solid var(--line); background: var(--panel); color: var(--ink-soft); cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; white-space: nowrap; }
 .barbtn:hover { border-color: var(--accent); color: var(--accent-ink); }
@@ -209,7 +210,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 2.1rem; back
 .mode-toggle { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; background: var(--panel-sunk); border: 1px solid var(--line); border-radius: var(--pill); }
 .mode-btn { font-family: var(--sans); font-weight: 500; padding: 0.35rem 0.9rem; border: none; border-radius: var(--pill); background: transparent; color: var(--ink-soft); cursor: pointer; transition: background .15s ease, color .15s ease; white-space: nowrap; }
 .mode-btn:hover { color: var(--ink); }
-.mode-btn[aria-pressed="true"] { background: linear-gradient(to bottom right, #f59e0b, #f97316 55%, #ef4444); color: #000; font-weight: 700; box-shadow: none; }
+.mode-btn[aria-pressed="true"] { background: var(--grad); color: #000; font-weight: 700; box-shadow: none; }
 
 /* One height for everything in a control row so labels, toggle, select and buttons line up. */
 .row select, .row input[type="text"], .row input[type="number"], .row .btn, .row .mode-toggle { height: 44px; }
@@ -218,7 +219,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 2.1rem; back
 /* buttons */
 .btn { font-family: var(--sans); font-size: 0.9rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.1rem; border-radius: var(--pill); border: 1.5px solid var(--line); background: var(--panel-sunk); color: var(--ink-soft); cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease; white-space: nowrap; }
 .btn:hover { border-color: var(--accent); color: var(--accent-ink); transform: translateY(-1px); }
-.btn.primary { background: linear-gradient(to bottom right, #f59e0b, #f97316 55%, #ef4444); border: 1.5px solid transparent; background-origin: border-box; color: #000; font-weight: 700; box-shadow: none; }
+.btn.primary { background: var(--grad); border: 1.5px solid transparent; background-origin: border-box; color: #000; font-weight: 700; box-shadow: none; }
 .btn.primary:hover { color: var(--on-accent); filter: brightness(1.06); }
 .btn.small { padding: 0.38rem 0.85rem; }
 #clearBtn:hover { border-color: var(--danger); color: var(--danger); }
@@ -623,7 +624,7 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 :root[data-theme="light"] .chip[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-ink); box-shadow: none; }
 :root[data-theme="light"] .qr-wrap { box-shadow: 0 0 0 1px var(--line); } /* a white tile on a white modal needs an edge */
 :root[data-theme="light"] .modal-backdrop { background: rgba(9, 9, 11, 0.45); backdrop-filter: blur(6px); }
-/* Dim theme: between true black and light. It is the dark theme (data-theme="dark", so every dark rule above applies)
+/* Dim gray theme: between true black and light. It is the dark theme (data-theme="dark", so every dark rule above applies)
    with data-tone="dim" lifting the page to warm charcoal: solid cards instead of glass, a faint amber glow, softer shadows.
    Every text colour keeps at least 4.5:1 contrast on the cards. */
 :root[data-tone="dim"] {
@@ -653,6 +654,52 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 :root[data-tone="dim"] .modal-card { background: var(--panel); }
 :root[data-tone="dim"] .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
 :root[data-tone="dim"] .tipbox { background: #18181b; }
+/* Dim blue theme: the dark theme (data-theme="dark") with data-tone="blue". Deep ocean navy, glass cards over a warm gold and
+   aqua glow from the top-left corner and a blue one from the top-right, and a gold -> aqua -> blue brand gradient in place of
+   amber -> red. Every text colour keeps at least 4.5:1 contrast on the cards. */
+:root[data-tone="blue"] {
+  --bg: #0d2130;
+  --bg-grad: radial-gradient(1000px 640px at 0% 0%, rgba(253,202,124,0.16), rgba(79,205,208,0.08) 42%, rgba(13,33,48,0) 72%), radial-gradient(900px 600px at 100% 0%, rgba(61,143,224,0.16), rgba(13,33,48,0) 66%);
+  --ink: #eef7f8;
+  --ink-soft: #a6c3cc;
+  --ink-faint: #87a8b3;
+  --panel: #14304a;
+  --panel-sunk: #112a3e;
+  --line: rgba(125,211,252,0.14);
+  --line-soft: rgba(125,211,252,0.08);
+  --term-bg: #0b1c2a;
+  --term-text: #e3eef0;
+  --term-dim: #93b1ba;
+  --term-hex: #8ce6d2;
+  --term-line: rgba(125,211,252,0.14);
+  --accent: #4fcdd0;
+  --accent-ink: #4fcdd0;
+  --accent-wash: rgba(79,205,208,0.12);
+  --danger: #fb7185;
+  --danger-wash: rgba(251,113,133,0.12);
+  --ok: #4ade80;
+  --ok-wash: rgba(74,222,128,0.10);
+  --grad: linear-gradient(to bottom right, #fdca7c, #4fcdd0 58%, #3d8fe0);
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px -14px rgba(0,0,0,.55);
+  --shadow-lift: 0 1px 2px rgba(0,0,0,.3), 0 20px 44px -18px rgba(0,0,0,.7);
+}
+:root[data-tone="blue"] #kpGrad stop:nth-child(1) { stop-color: #fdca7c; }
+:root[data-tone="blue"] #kpGrad stop:nth-child(2) { stop-color: #4fcdd0; }
+:root[data-tone="blue"] #kpGrad stop:nth-child(3) { stop-color: #3d8fe0; }
+:root[data-tone="blue"] .brandmark svg { filter: drop-shadow(0 8px 26px rgba(79,205,208,.38)); }
+:root[data-tone="blue"] h1 .op .path { background-image: linear-gradient(#ffffff 0%, #bfe3ea 100%); }
+:root[data-tone="blue"] h1 .op .key, :root[data-tone="blue"] .foot-brand .fb-name .op .key { background-image: var(--grad); }
+:root[data-tone="blue"] .console { background: rgba(20,48,74,0.72); box-shadow: var(--shadow); } /* glass: the glow shows through */
+:root[data-tone="blue"] .console-bar { background: rgba(125,211,252,0.04); }
+:root[data-tone="blue"] .menu-panel, :root[data-tone="blue"] .menu-btn, :root[data-tone="blue"] .modal-card { background: var(--panel); }
+:root[data-tone="blue"] .modal-backdrop { background: rgba(4, 14, 22, 0.7); }
+:root[data-tone="blue"] .tipbox { background: #08161f; border-color: rgba(125,211,252,0.18); }
+:root[data-tone="blue"] .tipbox strong { color: var(--accent-ink); }
+:root[data-tone="blue"] .barbtn { border-color: rgba(125,211,252,0.18); }
+:root[data-tone="blue"] .barbtn:hover, :root[data-tone="blue"] .chip:hover { border-color: var(--accent); color: var(--accent-ink); }
+:root[data-tone="blue"] .barbtn[aria-pressed="true"], :root[data-tone="blue"] .chip[aria-pressed="true"] { background: rgba(79,205,208,0.14); border-color: var(--accent); color: var(--accent-ink); }
+:root[data-tone="blue"] .chip { border-color: rgba(125,211,252,0.14); }
+:root[data-tone="blue"] input[type="text"], :root[data-tone="blue"] input[type="number"], :root[data-tone="blue"] select, :root[data-tone="blue"] textarea, :root[data-tone="blue"] .gen-strip select, :root[data-tone="blue"] .gen-strip input { background-color: rgba(8,22,31,0.45); border-color: rgba(125,211,252,0.16); }
 :root[data-theme] input.bad, :root[data-theme] textarea.bad { border-color: var(--danger); } /* after the themed field rules, which would otherwise hide the red edge of an invalid entry */
 
 </style>
@@ -21907,20 +21954,20 @@ function detectLang(words) {
 
 /* ---------------- chrome ---------------- */
 /* ---------------- top-right menu ---------------- */
-/* theme: "system" is the default and follows the computer live; a click cycles system -> dark -> dim -> light -> system.
-   Dim is the dark theme with data-tone="dim", which lifts the page from black to charcoal. */
+/* theme: "system" is the default and follows the computer live; a click cycles system -> dark -> blue -> dim -> light -> system.
+   Dim blue and dim gray are the dark theme with data-tone="blue" or "dim", which lift the page from black to navy or charcoal. */
 const themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-function themeMode() { try { const s = localStorage.getItem('keypath-theme'); return s === 'dark' || s === 'dim' || s === 'light' ? s : 'system'; } catch (e) { return 'system'; } }
-function themeLabel() { $('themeBtn').querySelector('span').textContent = { system: 'Dark mode', dark: 'Dim mode', dim: 'Light mode', light: 'System theme' }[themeMode()]; }
+function themeMode() { try { const s = localStorage.getItem('keypath-theme'); return ['dark', 'blue', 'dim', 'light'].includes(s) ? s : 'system'; } catch (e) { return 'system'; } }
+function themeLabel() { $('themeBtn').querySelector('span').textContent = { system: 'Dark mode', dark: 'Dim blue mode', blue: 'Dim gray mode', dim: 'Light mode', light: 'System theme' }[themeMode()]; }
 function applyTheme(mode) {
   // a downloaded copy (file:) defaults to dark: offline browsers often hide or block the system preference
-  const dark = mode === 'dark' || mode === 'dim' || (mode === 'system' && (location.protocol === 'file:' || (themeMedia && themeMedia.matches)));
+  const dark = mode === 'dark' || mode === 'blue' || mode === 'dim' || (mode === 'system' && (location.protocol === 'file:' || (themeMedia && themeMedia.matches)));
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  if (mode === 'dim') document.documentElement.setAttribute('data-tone', 'dim'); else document.documentElement.removeAttribute('data-tone');
+  if (mode === 'dim' || mode === 'blue') document.documentElement.setAttribute('data-tone', mode); else document.documentElement.removeAttribute('data-tone');
   themeLabel();
 }
 $('themeBtn').addEventListener('click', () => {
-  const next = { system: 'dark', dark: 'dim', dim: 'light', light: 'system' }[themeMode()];
+  const next = { system: 'dark', dark: 'blue', blue: 'dim', dim: 'light', light: 'system' }[themeMode()];
   try { if (next === 'system') localStorage.removeItem('keypath-theme'); else localStorage.setItem('keypath-theme', next); } catch (e) {}
   applyTheme(next);
 });
