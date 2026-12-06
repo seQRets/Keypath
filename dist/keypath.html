@@ -7,8 +7,8 @@
 <meta name="description" content="KeyPath: generate or inspect a BIP39 seed phrase, back it up with SLIP-39 Shamir shares, and derive BIP32 keys and Bitcoin addresses, legacy through Taproot. Single file, runs entirely offline in your browser.">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P5bOCi+mn1+Z8F/Ma8IbUa+olaILPG5DmfnnzrJgo28=' 'sha256-YGlolORsPq0dgke+6PGe8gHDOl0g3m3B689ozs+y0tc=' 'sha256-+EyjbcH8pt+i/H2Z32pXP+9vIdDed5fHALZnjeIBMWw='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<script>try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var dk=t==="dark"||(t!=="light"&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6jSgg9rY15aibNY/BMC/lduBRZqWBS5UQsoqhMutttM=' 'sha256-YGlolORsPq0dgke+6PGe8gHDOl0g3m3B689ozs+y0tc=' 'sha256-udTiqUqwdiEL++n7nRG0xWuOmsaNLe45mCvPVTh0KFU='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<script>try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var dk=t==="dark"||(t!=="light"&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");if(t==="dim")document.documentElement.setAttribute("data-tone","dim");</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbbf24'/><stop offset='.55' stop-color='%23f97316'/><stop offset='1' stop-color='%23ef4444'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(%23g)'/><g fill='none' stroke='%23fff' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'><circle cx='190' cy='256' r='74'/><path d='M264 256h176M382 256v62M440 256v50'/></g></svg>">
 <style>
 :root {
@@ -623,6 +623,36 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 :root[data-theme="light"] .chip[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-ink); box-shadow: none; }
 :root[data-theme="light"] .qr-wrap { box-shadow: 0 0 0 1px var(--line); } /* a white tile on a white modal needs an edge */
 :root[data-theme="light"] .modal-backdrop { background: rgba(9, 9, 11, 0.45); backdrop-filter: blur(6px); }
+/* Dim theme: between true black and light. It is the dark theme (data-theme="dark", so every dark rule above applies)
+   with data-tone="dim" lifting the page to warm charcoal: solid cards instead of glass, a faint amber glow, softer shadows.
+   Every text colour keeps at least 4.5:1 contrast on the cards. */
+:root[data-tone="dim"] {
+  --bg: #26262a;
+  --bg-grad: radial-gradient(1100px 520px at 50% -10%, rgba(251,191,36,0.10), rgba(249,115,22,0.03) 45%, rgba(38,38,42,0) 72%);
+  --ink: #f4f4f5;
+  --ink-soft: #b4b4bd;
+  --ink-faint: #9a9aa3;
+  --panel: #303035;
+  --panel-sunk: #2a2a2f;
+  --line: rgba(255,255,255,0.11);
+  --line-soft: rgba(255,255,255,0.07);
+  --term-bg: #232327;
+  --term-text: #e2dbcb;
+  --term-dim: #a39b8b;
+  --term-line: rgba(255,255,255,0.11);
+  --danger: #f87171;
+  --danger-wash: rgba(248,113,113,0.12);
+  --ok: #34d399;
+  --ok-wash: rgba(52,211,153,0.10);
+  --shadow: 0 1px 2px rgba(0,0,0,.25), 0 8px 24px -12px rgba(0,0,0,.45);
+  --shadow-lift: 0 1px 2px rgba(0,0,0,.25), 0 18px 40px -18px rgba(0,0,0,.6);
+}
+:root[data-tone="dim"] .console { backdrop-filter: none; box-shadow: var(--shadow); }
+:root[data-tone="dim"] .console-bar { background: rgba(255,255,255,0.025); }
+:root[data-tone="dim"] .menu-panel, :root[data-tone="dim"] .menu-btn { background: var(--panel); }
+:root[data-tone="dim"] .modal-card { background: var(--panel); }
+:root[data-tone="dim"] .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
+:root[data-tone="dim"] .tipbox { background: #18181b; }
 :root[data-theme] input.bad, :root[data-theme] textarea.bad { border-color: var(--danger); } /* after the themed field rules, which would otherwise hide the red edge of an invalid entry */
 
 </style>
@@ -21877,18 +21907,20 @@ function detectLang(words) {
 
 /* ---------------- chrome ---------------- */
 /* ---------------- top-right menu ---------------- */
-/* theme: "system" is the default and follows the computer live; a click cycles system -> dark -> light -> system */
+/* theme: "system" is the default and follows the computer live; a click cycles system -> dark -> dim -> light -> system.
+   Dim is the dark theme with data-tone="dim", which lifts the page from black to charcoal. */
 const themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-function themeMode() { try { const s = localStorage.getItem('keypath-theme'); return s === 'dark' || s === 'light' ? s : 'system'; } catch (e) { return 'system'; } }
-function themeLabel() { $('themeBtn').querySelector('span').textContent = { system: 'Dark mode', dark: 'Light mode', light: 'System theme' }[themeMode()]; }
+function themeMode() { try { const s = localStorage.getItem('keypath-theme'); return s === 'dark' || s === 'dim' || s === 'light' ? s : 'system'; } catch (e) { return 'system'; } }
+function themeLabel() { $('themeBtn').querySelector('span').textContent = { system: 'Dark mode', dark: 'Dim mode', dim: 'Light mode', light: 'System theme' }[themeMode()]; }
 function applyTheme(mode) {
   // a downloaded copy (file:) defaults to dark: offline browsers often hide or block the system preference
-  const dark = mode === 'dark' || (mode === 'system' && (location.protocol === 'file:' || (themeMedia && themeMedia.matches)));
+  const dark = mode === 'dark' || mode === 'dim' || (mode === 'system' && (location.protocol === 'file:' || (themeMedia && themeMedia.matches)));
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  if (mode === 'dim') document.documentElement.setAttribute('data-tone', 'dim'); else document.documentElement.removeAttribute('data-tone');
   themeLabel();
 }
 $('themeBtn').addEventListener('click', () => {
-  const next = { system: 'dark', dark: 'light', light: 'system' }[themeMode()];
+  const next = { system: 'dark', dark: 'dim', dim: 'light', light: 'system' }[themeMode()];
   try { if (next === 'system') localStorage.removeItem('keypath-theme'); else localStorage.setItem('keypath-theme', next); } catch (e) {}
   applyTheme(next);
 });

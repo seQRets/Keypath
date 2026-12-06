@@ -610,4 +610,34 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 :root[data-theme="light"] .chip[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-ink); box-shadow: none; }
 :root[data-theme="light"] .qr-wrap { box-shadow: 0 0 0 1px var(--line); } /* a white tile on a white modal needs an edge */
 :root[data-theme="light"] .modal-backdrop { background: rgba(9, 9, 11, 0.45); backdrop-filter: blur(6px); }
+/* Dim theme: between true black and light. It is the dark theme (data-theme="dark", so every dark rule above applies)
+   with data-tone="dim" lifting the page to warm charcoal: solid cards instead of glass, a faint amber glow, softer shadows.
+   Every text colour keeps at least 4.5:1 contrast on the cards. */
+:root[data-tone="dim"] {
+  --bg: #26262a;
+  --bg-grad: radial-gradient(1100px 520px at 50% -10%, rgba(251,191,36,0.10), rgba(249,115,22,0.03) 45%, rgba(38,38,42,0) 72%);
+  --ink: #f4f4f5;
+  --ink-soft: #b4b4bd;
+  --ink-faint: #9a9aa3;
+  --panel: #303035;
+  --panel-sunk: #2a2a2f;
+  --line: rgba(255,255,255,0.11);
+  --line-soft: rgba(255,255,255,0.07);
+  --term-bg: #232327;
+  --term-text: #e2dbcb;
+  --term-dim: #a39b8b;
+  --term-line: rgba(255,255,255,0.11);
+  --danger: #f87171;
+  --danger-wash: rgba(248,113,113,0.12);
+  --ok: #34d399;
+  --ok-wash: rgba(52,211,153,0.10);
+  --shadow: 0 1px 2px rgba(0,0,0,.25), 0 8px 24px -12px rgba(0,0,0,.45);
+  --shadow-lift: 0 1px 2px rgba(0,0,0,.25), 0 18px 40px -18px rgba(0,0,0,.6);
+}
+:root[data-tone="dim"] .console { backdrop-filter: none; box-shadow: var(--shadow); }
+:root[data-tone="dim"] .console-bar { background: rgba(255,255,255,0.025); }
+:root[data-tone="dim"] .menu-panel, :root[data-tone="dim"] .menu-btn { background: var(--panel); }
+:root[data-tone="dim"] .modal-card { background: var(--panel); }
+:root[data-tone="dim"] .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
+:root[data-tone="dim"] .tipbox { background: #18181b; }
 :root[data-theme] input.bad, :root[data-theme] textarea.bad { border-color: var(--danger); } /* after the themed field rules, which would otherwise hide the red edge of an invalid entry */
