@@ -750,8 +750,8 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 :root[data-tone="paper"] .barbtn { border-color: #d9ccb3; }
 :root[data-tone="paper"] .tipbox { background: #2a2118; color: #fbf7ee; border-color: #2a2118; }
 
-/* ruled notebook paper with a red header line, texture and pencil marks, all drawn as SVG or gradients so the file stays
-   self-contained (the CSP allows data: images only) */
+/* ruled notebook paper with a red header line, texture and pencil marks, fixed to the window, all drawn as SVG or gradients so
+   the file stays self-contained (the CSP allows data: images only) */
 :root[data-tone="paper"] body {
   background-image:
     linear-gradient(to bottom, rgba(214,72,72,0.55), rgba(214,72,72,0.55)),
@@ -762,9 +762,9 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
     linear-gradient(#f3ecdc, #f3ecdc),
     linear-gradient(to bottom, rgba(0,0,0,0) 27px, rgba(70,120,180,0.2) 27px);
   background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat, no-repeat, repeat;
-  background-position: 0 92px, 0 0, 0 0, 0 1180px, 0 0, 0 0, 0 94px;
+  background-position: 0 92px, 0 0, 0 0, 0 62%, 0 0, 0 0, 0 94px;
   background-size: 100% 2px, 260px 260px, 700px 700px, 100% 9px, 100% 100%, 100% 94px, 100% 28px;
-  background-attachment: scroll, scroll, scroll, scroll, fixed, scroll, scroll;
+  background-attachment: fixed;
 }
 @media (min-width: 1440px) { /* pencil marks, eraser patches, smudges and coffee rings only where the margins hold them clear of the text */
   :root[data-tone="paper"] body {
@@ -779,11 +779,12 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
       linear-gradient(#f3ecdc, #f3ecdc),
       linear-gradient(to bottom, rgba(0,0,0,0) 27px, rgba(70,120,180,0.2) 27px);
     background-repeat: repeat-y, repeat-y, no-repeat, repeat, repeat, no-repeat, no-repeat, no-repeat, repeat;
-    background-position: left 18px top 130px, right 18px top 40px, 0 92px, 0 0, 0 0, 0 1180px, 0 0, 0 0, 0 94px;
+    background-position: left 18px top 130px, right 18px top 40px, 0 92px, 0 0, 0 0, 0 62%, 0 0, 0 0, 0 94px;
     background-size: 240px 1500px, 240px 1500px, 100% 2px, 260px 260px, 700px 700px, 100% 9px, 100% 100%, 100% 94px, 100% 28px;
-    background-attachment: scroll, scroll, scroll, scroll, scroll, scroll, fixed, scroll, scroll;
+    background-attachment: fixed;
   }
-} /* the fold crosses the sheet 1180 px down; ruled lines start under the red header line at 92 px */
+} /* the sheet is anchored to the window and only the content scrolls over it; the fold crosses 62% of the way down, and the
+     ruled lines start under the red header line at 92 px */
 :root[data-tone="paper"] .console { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .33 0 0 0 0 .26 0 0 0 0 .16 .16 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 260px 260px; }
 :root[data-tone="paper"] .section > h2::after { content: ""; display: block; width: 150px; height: 12px; margin-top: 0.1rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='12' viewBox='0 0 150 12'%3E%3Cfilter id='p' x='-5%25' y='-5%25' width='110%25' height='110%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='2.4'/%3E%3C/filter%3E%3Cpath filter='url(%23p)' d='M3 8c28-5 58 3 88-1s38 2 54-1' fill='none' stroke='%233f3a34' stroke-width='1.7' stroke-linecap='round' opacity='.5'/%3E%3C/svg%3E") no-repeat; }
 @media print { :root[data-tone="paper"] body, :root[data-tone="paper"] .console { background-image: none; } :root[data-tone="paper"] .section > h2::after { display: none; } }
