@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.18.0 — 2026-12-06
+
+- Squared corners everywhere. Cards, boxes and fields have small, square corners, and buttons, switches, chips and the section links at the top are no longer pill-shaped. Only the round "?" buttons, the numbered step badges, the menu button and the network dot stay circular.
+- New "Master key · m" option in the Derivation card's Choose path menu, for services such as BitGo that ask for the master xpub when you supply your own backup key. It shows the master private and public keys, with a "Depth 0 · master key" check under the xpub so it is clear the right key was copied. The "?" beside the xpub warns that anyone who has it can see every address on the seed, and that if any single child private key below it ever leaks, the master private key can be calculated from the two. No descriptor and no address table are shown at this level, because no standard wallet uses them.
+
 ## v2.17.5 — 2026-11-05
 
 - The warning at the top of the page is clearer. Its first line says "seed phrase" instead of "phrase", and its Read more text now names what never to paste or share (the seed phrase or keys). "Download this file" is now a link to the latest release's keypath.html.
