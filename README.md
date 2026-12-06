@@ -90,7 +90,7 @@ Everything cryptographic comes from Paul Miller's noble and scure libraries, cho
 | @scure/bip39 2.4.0 | phrases, checksums, seed derivation | Cure53, Jan 2022; author self-audit, Apr 2026 |
 | @scure/bip32 2.4.0 | BIP32 keys and derivation paths | Cure53, Jan 2022; author self-audit, Apr 2026 |
 | @scure/base 2.4.0 | base58check, bech32, bech32m, hex | Cure53, Jan 2022; author self-audit, Apr 2026 |
-| qr 0.7.0 | SeedQR and entropy QR codes | Not independently audited. Zero dependencies, a few hundred lines, and it ships a decoder: the test suite reads every code the page draws back with it and checks the payload. A QR encoder never touches keys or randomness; a bug in it could only produce a code that fails to scan |
+| qr 0.7.2 | SeedQR and entropy QR codes | Not independently audited. Zero dependencies, a few hundred lines, and it ships a decoder: the test suite reads every code the page draws back with it and checks the payload. A QR encoder never touches keys or randomness; a bug in it could only produce a code that fails to scan |
 
 The SLIP-39 implementation is KeyPath's own port of the Trezor reference code, verified against all 45 official vectors. @scure/btc-signer is a test-only dependency used to cross-check Taproot multisig addresses; nothing of it is bundled.
 
