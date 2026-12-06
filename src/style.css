@@ -23,9 +23,9 @@
   --ok-wash: #ecfdf5;
   --on-accent: #000; /* text on the accent colour */
   --on-ink: #fff; /* text on the ink colour (toast, tips) */
-  --radius: 20px;
-  --radius-sm: 12px;
-  --pill: 11px; /* softened pill: roughly half the height of a control */
+  --radius: 6px;
+  --radius-sm: 4px;
+  --pill: 4px; /* buttons, switches and chips: squared corners, no pill shapes */
   --shadow: 0 1px 2px rgba(9,9,11,.05), 0 6px 20px -10px rgba(9,9,11,.10);
   --shadow-lift: 0 1px 2px rgba(9,9,11,.04), 0 18px 40px -18px rgba(9,9,11,.18);
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -59,8 +59,8 @@
   --shadow-lift: 0 14px 34px -12px rgba(0,0,0,.9);
   --on-accent: #000;
   --on-ink: #000;
-  --radius: 20px;
-  --radius-sm: 12px;
+  --radius: 6px;
+  --radius-sm: 4px;
   color-scheme: dark;
 }
 
@@ -126,7 +126,7 @@ h1 .op .key { color: var(--accent); } /* the accent sits on "Key" only */
 h1 .sub { display: block; font-family: var(--sans); font-size: 1.15rem; font-weight: 600; letter-spacing: 0.01em; color: var(--ink); margin-top: 0.55rem; }
 .lede { color: var(--ink-soft); font-size: 1.06rem; max-width: 54ch; margin: 0 auto; }
 .topnav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 1.6rem; }
-.topnav a { font-size: 0.85rem; text-decoration: none; color: var(--ink-soft); background: var(--panel); border: 1px solid var(--line); border-radius: 100px; padding: 0.4rem 0.95rem; transition: color .15s ease, border-color .15s ease; }
+.topnav a { font-size: 0.85rem; text-decoration: none; color: var(--ink-soft); background: var(--panel); border: 1px solid var(--line); border-radius: var(--pill); padding: 0.4rem 0.95rem; transition: color .15s ease, border-color .15s ease; }
 .topnav a:hover { color: var(--accent-ink); border-color: var(--accent); }
 .topnav a.tap { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-wash); }
 
@@ -169,7 +169,7 @@ h1 .sub { display: block; font-family: var(--sans); font-size: 1.15rem; font-wei
 .field-head .field-label { margin-bottom: 0; }
 .field-label { display: block; font-size: 0.95rem; font-weight: 600; color: var(--ink); margin-bottom: 0.5rem; }
 .field-label .hint { font-weight: 400; color: var(--ink-faint); font-size: 0.82rem; margin-left: 0.4rem; }
-.field-label .badge { font-family: var(--mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.05em; padding: 0.1rem 0.45rem; border-radius: 5px; border: 1px solid var(--line); background: var(--panel-sunk); color: var(--ink-soft); margin-left: 0.4rem; vertical-align: middle; }
+.field-label .badge { font-family: var(--mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.05em; padding: 0.1rem 0.45rem; border-radius: 3px; border: 1px solid var(--line); background: var(--panel-sunk); color: var(--ink-soft); margin-left: 0.4rem; vertical-align: middle; }
 .field-label .badge.secret-badge { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: var(--danger-wash); }
 .field-label .badge.pub-badge { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: var(--ok-wash); }
 .row { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-end; }
@@ -218,7 +218,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 2.1rem; back
 
 /* ---------- meter / status ---------- */
 .meter { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.7rem; margin-top: 0.75rem; font-family: var(--sans); font-size: 0.88rem; min-height: 1.5rem; } /* status lines are sentences, so the reading font; values stay mono where they appear */
-.meter .count { font-weight: 500; padding: 0.1rem 0.55rem; border-radius: 6px; background: var(--panel-sunk); border: 1px solid var(--line-soft); color: var(--ink-soft); }
+.meter .count { font-weight: 500; padding: 0.1rem 0.55rem; border-radius: 3px; background: var(--panel-sunk); border: 1px solid var(--line-soft); color: var(--ink-soft); }
 .meter .count.ok { color: var(--ok); background: var(--ok-wash); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
 .meter .count.bad { color: var(--danger); background: var(--danger-wash); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
 .meter .count.warn { color: var(--accent-ink); background: var(--accent-wash); border-color: color-mix(in srgb, var(--accent) 38%, transparent); }
@@ -509,7 +509,7 @@ th .tip { margin-left: 0.3rem; vertical-align: 0; }
   .pc-folded .pc-fold-h { top: 50%; left: 0; right: 0; border-top-width: 1px; }
   .pc-folded .pc-quarter { position: absolute; left: 0; top: 0; width: 50%; height: 50%; display: flex; align-items: center; justify-content: center; container-type: size; }
   .pc-folded .pc-card { display: flex; align-items: center; gap: 0.2in; }
-  .pc-folded .pc-qr { width: 2.3in; height: 2.3in; width: min(42cqw, 62cqh); height: min(42cqw, 62cqh); padding: 0.07in; border: 1px solid #222; border-radius: 0.12in; } /* scales with its quarter */
+  .pc-folded .pc-qr { width: 2.3in; height: 2.3in; width: min(42cqw, 62cqh); height: min(42cqw, 62cqh); padding: 0.07in; border: 1px solid #222; border-radius: 0.04in; } /* scales with its quarter */
   .pc-folded .pc-info { width: 1.7in; width: 34cqw; font-size: 9pt; font-size: min(9pt, 2.6cqw); line-height: 1.4; } /* text shrinks with a smaller quarter, so A5 keeps one line per fact */
   .pc-folded .pc-brand { font-size: 15pt; }
   .pc-folded .pc-title { font-size: 10.5pt; font-weight: 600; margin: 0.04in 0 0.08in; }
@@ -582,7 +582,7 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 .ta-wrap { position: relative; }
 .ta-wrap textarea { padding-right: 5.4rem; }
 .ta-actions { position: absolute; top: 0.55rem; right: 0.6rem; display: flex; gap: 0.35rem; }
-.iconbtn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; transition: color .15s ease, border-color .15s ease; }
+.iconbtn { width: 32px; height: 32px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--panel); color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; transition: color .15s ease, border-color .15s ease; }
 .iconbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .iconbtn:hover:not(:disabled) { color: var(--accent-ink); border-color: var(--accent); }
 .iconbtn:disabled { opacity: 0.45; cursor: default; }

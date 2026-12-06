@@ -7,7 +7,7 @@
 <meta name="description" content="KeyPath: generate or inspect a BIP39 seed phrase, back it up with SLIP-39 Shamir shares, and derive BIP32 keys and Bitcoin addresses, legacy through Taproot. Single file, runs entirely offline in your browser.">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P5bOCi+mn1+Z8F/Ma8IbUa+olaILPG5DmfnnzrJgo28=' 'sha256-xpHOX33hsXXoYxCFJX9Hiu2JWX0fJUYvlNsMHci471Y=' 'sha256-2bqkRCXmi85F2CzV4DVAcYYuU69MeBuYhNqEyhsFEQ0='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P5bOCi+mn1+Z8F/Ma8IbUa+olaILPG5DmfnnzrJgo28=' 'sha256-xpHOX33hsXXoYxCFJX9Hiu2JWX0fJUYvlNsMHci471Y=' 'sha256-ecWGrhcFH6J6y9lSd+hUE0LxSF4u/LesZZ7KJHcxs30='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <script>try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var dk=t==="dark"||(t!=="light"&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbbf24'/><stop offset='.55' stop-color='%23f97316'/><stop offset='1' stop-color='%23ef4444'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(%23g)'/><g fill='none' stroke='%23fff' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'><circle cx='190' cy='256' r='74'/><path d='M264 256h176M382 256v62M440 256v50'/></g></svg>">
 <style>
@@ -36,9 +36,9 @@
   --ok-wash: #ecfdf5;
   --on-accent: #000; /* text on the accent colour */
   --on-ink: #fff; /* text on the ink colour (toast, tips) */
-  --radius: 20px;
-  --radius-sm: 12px;
-  --pill: 11px; /* softened pill: roughly half the height of a control */
+  --radius: 6px;
+  --radius-sm: 4px;
+  --pill: 4px; /* buttons, switches and chips: squared corners, no pill shapes */
   --shadow: 0 1px 2px rgba(9,9,11,.05), 0 6px 20px -10px rgba(9,9,11,.10);
   --shadow-lift: 0 1px 2px rgba(9,9,11,.04), 0 18px 40px -18px rgba(9,9,11,.18);
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -72,8 +72,8 @@
   --shadow-lift: 0 14px 34px -12px rgba(0,0,0,.9);
   --on-accent: #000;
   --on-ink: #000;
-  --radius: 20px;
-  --radius-sm: 12px;
+  --radius: 6px;
+  --radius-sm: 4px;
   color-scheme: dark;
 }
 
@@ -139,7 +139,7 @@ h1 .op .key { color: var(--accent); } /* the accent sits on "Key" only */
 h1 .sub { display: block; font-family: var(--sans); font-size: 1.15rem; font-weight: 600; letter-spacing: 0.01em; color: var(--ink); margin-top: 0.55rem; }
 .lede { color: var(--ink-soft); font-size: 1.06rem; max-width: 54ch; margin: 0 auto; }
 .topnav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 1.6rem; }
-.topnav a { font-size: 0.85rem; text-decoration: none; color: var(--ink-soft); background: var(--panel); border: 1px solid var(--line); border-radius: 100px; padding: 0.4rem 0.95rem; transition: color .15s ease, border-color .15s ease; }
+.topnav a { font-size: 0.85rem; text-decoration: none; color: var(--ink-soft); background: var(--panel); border: 1px solid var(--line); border-radius: var(--pill); padding: 0.4rem 0.95rem; transition: color .15s ease, border-color .15s ease; }
 .topnav a:hover { color: var(--accent-ink); border-color: var(--accent); }
 .topnav a.tap { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-wash); }
 
@@ -182,7 +182,7 @@ h1 .sub { display: block; font-family: var(--sans); font-size: 1.15rem; font-wei
 .field-head .field-label { margin-bottom: 0; }
 .field-label { display: block; font-size: 0.95rem; font-weight: 600; color: var(--ink); margin-bottom: 0.5rem; }
 .field-label .hint { font-weight: 400; color: var(--ink-faint); font-size: 0.82rem; margin-left: 0.4rem; }
-.field-label .badge { font-family: var(--mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.05em; padding: 0.1rem 0.45rem; border-radius: 5px; border: 1px solid var(--line); background: var(--panel-sunk); color: var(--ink-soft); margin-left: 0.4rem; vertical-align: middle; }
+.field-label .badge { font-family: var(--mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.05em; padding: 0.1rem 0.45rem; border-radius: 3px; border: 1px solid var(--line); background: var(--panel-sunk); color: var(--ink-soft); margin-left: 0.4rem; vertical-align: middle; }
 .field-label .badge.secret-badge { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: var(--danger-wash); }
 .field-label .badge.pub-badge { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: var(--ok-wash); }
 .row { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-end; }
@@ -231,7 +231,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 2.1rem; back
 
 /* ---------- meter / status ---------- */
 .meter { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.7rem; margin-top: 0.75rem; font-family: var(--sans); font-size: 0.88rem; min-height: 1.5rem; } /* status lines are sentences, so the reading font; values stay mono where they appear */
-.meter .count { font-weight: 500; padding: 0.1rem 0.55rem; border-radius: 6px; background: var(--panel-sunk); border: 1px solid var(--line-soft); color: var(--ink-soft); }
+.meter .count { font-weight: 500; padding: 0.1rem 0.55rem; border-radius: 3px; background: var(--panel-sunk); border: 1px solid var(--line-soft); color: var(--ink-soft); }
 .meter .count.ok { color: var(--ok); background: var(--ok-wash); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
 .meter .count.bad { color: var(--danger); background: var(--danger-wash); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
 .meter .count.warn { color: var(--accent-ink); background: var(--accent-wash); border-color: color-mix(in srgb, var(--accent) 38%, transparent); }
@@ -522,7 +522,7 @@ th .tip { margin-left: 0.3rem; vertical-align: 0; }
   .pc-folded .pc-fold-h { top: 50%; left: 0; right: 0; border-top-width: 1px; }
   .pc-folded .pc-quarter { position: absolute; left: 0; top: 0; width: 50%; height: 50%; display: flex; align-items: center; justify-content: center; container-type: size; }
   .pc-folded .pc-card { display: flex; align-items: center; gap: 0.2in; }
-  .pc-folded .pc-qr { width: 2.3in; height: 2.3in; width: min(42cqw, 62cqh); height: min(42cqw, 62cqh); padding: 0.07in; border: 1px solid #222; border-radius: 0.12in; } /* scales with its quarter */
+  .pc-folded .pc-qr { width: 2.3in; height: 2.3in; width: min(42cqw, 62cqh); height: min(42cqw, 62cqh); padding: 0.07in; border: 1px solid #222; border-radius: 0.04in; } /* scales with its quarter */
   .pc-folded .pc-info { width: 1.7in; width: 34cqw; font-size: 9pt; font-size: min(9pt, 2.6cqw); line-height: 1.4; } /* text shrinks with a smaller quarter, so A5 keeps one line per fact */
   .pc-folded .pc-brand { font-size: 15pt; }
   .pc-folded .pc-title { font-size: 10.5pt; font-weight: 600; margin: 0.04in 0 0.08in; }
@@ -595,7 +595,7 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 .ta-wrap { position: relative; }
 .ta-wrap textarea { padding-right: 5.4rem; }
 .ta-actions { position: absolute; top: 0.55rem; right: 0.6rem; display: flex; gap: 0.35rem; }
-.iconbtn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; transition: color .15s ease, border-color .15s ease; }
+.iconbtn { width: 32px; height: 32px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--panel); color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; transition: color .15s ease, border-color .15s ease; }
 .iconbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .iconbtn:hover:not(:disabled) { color: var(--accent-ink); border-color: var(--accent); }
 .iconbtn:disabled { opacity: 0.45; cursor: default; }
@@ -893,6 +893,7 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
         <option value="bip49">BIP49 · Nested SegWit (3…)</option>
         <option value="bip44">BIP44 · Legacy (1…)</option>
         <option value="bip48">BIP48 · Multisig key</option>
+        <option value="master">Master key · m</option>
         <option value="custom">Custom · any path and script type</option>
       </select></label>
 
@@ -965,10 +966,11 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
         <div id="pathKeysBlock">
         <h3 class="sec">Keys at the derivation path<button type="button" class="tip" data-tip="pathkeys" aria-label="What does this mean?">?</button> <span class="p" id="pathLbl2"></span></h3>
         <div class="two">
-          <div class="field"><label class="field-label">BIP32 extended private key<button type="button" class="tip" data-tip="xprv" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span></label>
+          <div class="field"><label class="field-label"><span id="pathXprvLbl">BIP32 extended private key</span><button type="button" class="tip" data-tip="xprv" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span></label>
             <div class="term secret" id="pathXprv"><button class="copy" data-copy="pathXprv" type="button">copy</button></div></div>
-          <div class="field"><label class="field-label">BIP32 extended public key<button type="button" class="tip" data-tip="xpub" aria-label="What does this mean?">?</button> <span class="badge pub-badge" data-tip="public">public</span></label>
-            <div class="term" id="pathXpub"><button class="copy" data-copy="pathXpub" type="button">copy</button></div></div>
+          <div class="field"><label class="field-label"><span id="pathXpubLbl">BIP32 extended public key</span><button type="button" class="tip" id="pathXpubTip" data-tip="xpub" aria-label="What does this mean?">?</button> <span class="badge pub-badge" data-tip="public">public</span></label>
+            <div class="term" id="pathXpub"><button class="copy" data-copy="pathXpub" type="button">copy</button></div>
+            <div class="meter hidden" id="pathDepth"></div></div>
         </div>
         <div class="field" id="customDescWrap"><label class="field-label">Descriptor at this path<button type="button" class="tip" data-tip="descriptor" aria-label="What does this mean?">?</button> <span class="badge pub-badge" data-tip="public">public</span></label>
           <div class="term" id="descPath"><button class="copy" data-copy="descPath" type="button">copy</button></div></div>
@@ -21769,6 +21771,7 @@ window.KEYPATH_GLOSSARY = {
   slip132: { t: 'SLIP-132 prefixes', d: 'Some wallets label extended keys ypub or zpub instead of xpub to signal the address style. The key inside is identical; only the first letters change. Check this box if a wallet asks for a zpub.' },
   keyorigin: { t: 'Fingerprint and path in front', d: 'The bracket in front, like [73c5da0a/84h/0h/0h], is called the key origin: your master fingerprint and the path this key was derived along. Wallets such as Sparrow and multisig coordinators read it to know which seed the key came from, which matters most in multisig. Include it when a wallet accepts it; paste the clean key if one refuses.' },
   descriptor: { t: 'Output descriptor', d: 'A one-line recipe that tells Bitcoin Core, Sparrow and other modern wallets exactly which key, path and address style to watch. It ends with a short checksum so a typo is caught. The public version reveals addresses, not spending power.' },
+  masterxpub: { t: 'Master public key', d: 'The master public key sits at the top of the key tree. Some services, like BitGo, ask for it when you supply your own backup key. Only share it for a seed used for nothing else. Anyone who has it can see every address on that seed, and if any single child private key below it ever leaks, they can calculate your master private key.' },
   pathkeys: { t: 'Keys at the derivation path', d: 'The extended keys at the exact path shown, one level below the account. The addresses in the table are that key\'s children.' },
   addresses: { t: 'Derived addresses', d: '"Derived" means calculated from the key above. These are the actual Bitcoin addresses someone would pay you at, listed in the order a wallet would hand them out. Each one has its own private key, all grown from the single phrase. Click any address or key to copy it.' },
   pathcol: { t: 'Path', d: 'The full route to this one address. The final number is the address index: 0 is the first address a wallet shows you, 1 the second, and so on.' },
@@ -21835,6 +21838,7 @@ const TABS = {
   bip84: { purpose: 84, script: 'p2wpkh', help: 'Native SegWit (P2WPKH) addresses start with bc1q (tb1q on testnet); most wallets default to it, with lower fees than legacy.' },
   bip86: { purpose: 86, script: 'p2tr', help: 'Single-key Taproot (P2TR) addresses start with bc1p (tb1p on testnet) and are the cheapest, most private single-signature type. Bitcoin Core 22 and later, Sparrow, Ledger and Trezor support it.' },
   bip48: { purpose: 48, script: 'multisig', help: 'The seed\'s xpub for a multisig wallet: hand the line below to whoever sets up the wallet, or build it in the Multisig card.' },
+  master: { purpose: null, script: null, help: 'The key at the very top of the key tree, path m. Some services, like BitGo, ask for its xpub when you supply your own backup key. Share it only for a seed used for nothing else.' },
   custom: { purpose: null, script: null, help: 'Any BIP32 path with any script type, covering the original tool\'s BIP32 and BIP141 tabs.' },
 };
 const SCRIPT_NAMES = { p2pkh: 'P2PKH (legacy)', 'p2sh-p2wpkh': 'P2WPKH in P2SH', p2wpkh: 'P2WPKH (native SegWit)', p2tr: 'P2TR (Taproot)', multisig: 'multisig cosigner key' };
@@ -22277,9 +22281,14 @@ function selectTab(tab) {
   S.tab = tab;
   $('tabs').value = tab;
   $('tabHelp').textContent = TABS[tab].help;
-  const std = tab !== 'custom';
-  $('stdFields').classList.toggle('hidden', !std); $('customFields').classList.toggle('hidden', std);
-  $('accountBlock').classList.toggle('hidden', !std); $('customDescWrap').classList.toggle('hidden', std);
+  const master = tab === 'master', std = tab !== 'custom' && !master;
+  $('stdFields').classList.toggle('hidden', !std); $('customFields').classList.toggle('hidden', tab !== 'custom');
+  // the master key has no account level, and a descriptor built on it is no standard wallet, so neither is shown
+  $('accountBlock').classList.toggle('hidden', !std); $('customDescWrap').classList.toggle('hidden', tab !== 'custom');
+  $('pathXprvLbl').textContent = master ? 'Master extended private key' : 'BIP32 extended private key';
+  $('pathXpubLbl').textContent = master ? 'Master extended public key' : 'BIP32 extended public key';
+  $('pathXpubTip').dataset.tip = master ? 'masterxpub' : 'xpub';
+  $('pathDepth').classList.toggle('hidden', !master);
   if (std) $('purpose').value = TABS[tab].purpose + "'";
   const ms = tab === 'bip48';
   $('msScriptWrap').classList.toggle('hidden', !ms); $('changeWrap').classList.toggle('hidden', ms);
@@ -22299,8 +22308,8 @@ $('originBox').addEventListener('change', () => { S.origin = $('originBox').chec
 $('msScript').addEventListener('change', () => selectTab('bip48'));
 
 function derive() {
-  const n = net(); const std = S.tab !== 'custom';
-  const clear = (msg) => { for (const id of ['acctXprv', 'acctXpub', 'descRecv', 'descChange', 'pathXprv', 'pathXpub', 'descPath', 'cosignerLine']) setBox(id, '', { empty: msg }); S.pathNode = null; renderRows(); };
+  const n = net(), master = S.tab === 'master', std = S.tab !== 'custom' && !master;
+  const clear = (msg) => { for (const id of ['acctXprv', 'acctXpub', 'descRecv', 'descChange', 'pathXprv', 'pathXpub', 'descPath', 'cosignerLine']) setBox(id, '', { empty: msg }); setMeter('pathDepth', ''); S.pathNode = null; renderRows(); };
   $('pathWarn').classList.add('hidden');
   let idx, script, acctIdx = null;
   const ms = S.tab === 'bip48';
@@ -22308,6 +22317,7 @@ function derive() {
   for (const id of ['coin', 'account', 'change']) $(id).classList.toggle('bad', idxFields.includes(id) && uint31($(id).value) === null);
   if (idxFields.some((id) => uint31($(id).value) === null)) { $('pathOut').textContent = '(invalid path)'; return clear(`Invalid coin, account or change number. ${INDEX_ERR}`); }
   if (ms) { script = 'multisig'; acctIdx = [48 + H, S.coin + H, S.account + H, multisig.SCRIPT_INDEX[$('msScript').value] + H]; idx = acctIdx; }
+  else if (master) { script = null; idx = []; }
   else if (std) { const p = TABS[S.tab].purpose; script = TABS[S.tab].script; acctIdx = [p + H, S.coin + H, S.account + H]; idx = [...acctIdx, S.change]; }
   else {
     idx = parsePath(S.customPath); script = S.customScript;
@@ -22341,6 +22351,11 @@ function derive() {
       setBox('descRecv', descriptor(script, fp, pathToDesc(acctIdx), xpub, '/0/*'));
       setBox('descChange', descriptor(script, fp, pathToDesc(acctIdx), xpub, '/1/*'));
       pathNode = acct.deriveChild(S.change);
+    } else if (master) {
+      pathNode = S.root;
+      setBox('descPath', '');
+      // a check that the right level was copied, without knowing that a master xpub starts xpub661MyMwAq
+      setMeter('pathDepth', S.root.depth === 0 ? count('Depth 0 · master key', 'ok') : count(`Depth ${S.root.depth} · not the master key`, 'warn') + note('The key entered above is below the master, so this is not the master key.'));
     } else {
       pathNode = deriveIdx(S.root, idx);
       setBox('descPath', descriptor(script, fp, pathToDesc(idx), serExt(pathNode, n.xpub, false), S.hardened ? '/*h' : '/*'));
@@ -22352,7 +22367,7 @@ function derive() {
     $('pathWarn').classList.remove('hidden');
     return clear('Hardened derivation needs a private key.');
   }
-  S.pathNode = pathNode;
+  S.pathNode = master ? null : pathNode; // no address table under the master key: no standard wallet uses its children directly
   S.start = startOf();
   renderRows();
 }
@@ -22373,7 +22388,7 @@ function renderRows(append = false) {
   const body = $('addrBody'); const token = ++S.renderToken;
   if (!append) { body.innerHTML = ''; S.rows = []; }
   const node = S.pathNode;
-  $('addrNone').textContent = S.tab === 'bip48' ? 'A multisig xpub has no addresses of its own. The wallet\'s addresses are built from the xpubs of all its seeds in the Multisig wallet card below.' : 'Nothing to show yet.';
+  $('addrNone').textContent = S.tab === 'master' ? 'The master key has no addresses of its own in standard wallets. Choose a wallet path above to see addresses.' : S.tab === 'bip48' ? 'A multisig xpub has no addresses of its own. The wallet\'s addresses are built from the xpubs of all its seeds in the Multisig wallet card below.' : 'Nothing to show yet.';
   $('addrNone').classList.toggle('hidden', !!node);
   if (!node) { setMeter('addrStatus', ''); return; }
   if (S.hardened && !node.privateKey) { setMeter('addrStatus', count('hardened children need a private key', 'bad')); return; }

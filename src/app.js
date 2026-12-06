@@ -28,6 +28,7 @@ const TABS = {
   bip84: { purpose: 84, script: 'p2wpkh', help: 'Native SegWit (P2WPKH) addresses start with bc1q (tb1q on testnet); most wallets default to it, with lower fees than legacy.' },
   bip86: { purpose: 86, script: 'p2tr', help: 'Single-key Taproot (P2TR) addresses start with bc1p (tb1p on testnet) and are the cheapest, most private single-signature type. Bitcoin Core 22 and later, Sparrow, Ledger and Trezor support it.' },
   bip48: { purpose: 48, script: 'multisig', help: 'The seed\'s xpub for a multisig wallet: hand the line below to whoever sets up the wallet, or build it in the Multisig card.' },
+  master: { purpose: null, script: null, help: 'The key at the very top of the key tree, path m. Some services, like BitGo, ask for its xpub when you supply your own backup key. Share it only for a seed used for nothing else.' },
   custom: { purpose: null, script: null, help: 'Any BIP32 path with any script type, covering the original tool\'s BIP32 and BIP141 tabs.' },
 };
 const SCRIPT_NAMES = { p2pkh: 'P2PKH (legacy)', 'p2sh-p2wpkh': 'P2WPKH in P2SH', p2wpkh: 'P2WPKH (native SegWit)', p2tr: 'P2TR (Taproot)', multisig: 'multisig cosigner key' };
@@ -470,9 +471,14 @@ function selectTab(tab) {
   S.tab = tab;
   $('tabs').value = tab;
   $('tabHelp').textContent = TABS[tab].help;
-  const std = tab !== 'custom';
-  $('stdFields').classList.toggle('hidden', !std); $('customFields').classList.toggle('hidden', std);
-  $('accountBlock').classList.toggle('hidden', !std); $('customDescWrap').classList.toggle('hidden', std);
+  const master = tab === 'master', std = tab !== 'custom' && !master;
+  $('stdFields').classList.toggle('hidden', !std); $('customFields').classList.toggle('hidden', tab !== 'custom');
+  // the master key has no account level, and a descriptor built on it is no standard wallet, so neither is shown
+  $('accountBlock').classList.toggle('hidden', !std); $('customDescWrap').classList.toggle('hidden', tab !== 'custom');
+  $('pathXprvLbl').textContent = master ? 'Master extended private key' : 'BIP32 extended private key';
+  $('pathXpubLbl').textContent = master ? 'Master extended public key' : 'BIP32 extended public key';
+  $('pathXpubTip').dataset.tip = master ? 'masterxpub' : 'xpub';
+  $('pathDepth').classList.toggle('hidden', !master);
   if (std) $('purpose').value = TABS[tab].purpose + "'";
   const ms = tab === 'bip48';
   $('msScriptWrap').classList.toggle('hidden', !ms); $('changeWrap').classList.toggle('hidden', ms);
@@ -492,8 +498,8 @@ $('originBox').addEventListener('change', () => { S.origin = $('originBox').chec
 $('msScript').addEventListener('change', () => selectTab('bip48'));
 
 function derive() {
-  const n = net(); const std = S.tab !== 'custom';
-  const clear = (msg) => { for (const id of ['acctXprv', 'acctXpub', 'descRecv', 'descChange', 'pathXprv', 'pathXpub', 'descPath', 'cosignerLine']) setBox(id, '', { empty: msg }); S.pathNode = null; renderRows(); };
+  const n = net(), master = S.tab === 'master', std = S.tab !== 'custom' && !master;
+  const clear = (msg) => { for (const id of ['acctXprv', 'acctXpub', 'descRecv', 'descChange', 'pathXprv', 'pathXpub', 'descPath', 'cosignerLine']) setBox(id, '', { empty: msg }); setMeter('pathDepth', ''); S.pathNode = null; renderRows(); };
   $('pathWarn').classList.add('hidden');
   let idx, script, acctIdx = null;
   const ms = S.tab === 'bip48';
@@ -501,6 +507,7 @@ function derive() {
   for (const id of ['coin', 'account', 'change']) $(id).classList.toggle('bad', idxFields.includes(id) && uint31($(id).value) === null);
   if (idxFields.some((id) => uint31($(id).value) === null)) { $('pathOut').textContent = '(invalid path)'; return clear(`Invalid coin, account or change number. ${INDEX_ERR}`); }
   if (ms) { script = 'multisig'; acctIdx = [48 + H, S.coin + H, S.account + H, multisig.SCRIPT_INDEX[$('msScript').value] + H]; idx = acctIdx; }
+  else if (master) { script = null; idx = []; }
   else if (std) { const p = TABS[S.tab].purpose; script = TABS[S.tab].script; acctIdx = [p + H, S.coin + H, S.account + H]; idx = [...acctIdx, S.change]; }
   else {
     idx = parsePath(S.customPath); script = S.customScript;
@@ -534,6 +541,11 @@ function derive() {
       setBox('descRecv', descriptor(script, fp, pathToDesc(acctIdx), xpub, '/0/*'));
       setBox('descChange', descriptor(script, fp, pathToDesc(acctIdx), xpub, '/1/*'));
       pathNode = acct.deriveChild(S.change);
+    } else if (master) {
+      pathNode = S.root;
+      setBox('descPath', '');
+      // a check that the right level was copied, without knowing that a master xpub starts xpub661MyMwAq
+      setMeter('pathDepth', S.root.depth === 0 ? count('Depth 0 · master key', 'ok') : count(`Depth ${S.root.depth} · not the master key`, 'warn') + note('The key entered above is below the master, so this is not the master key.'));
     } else {
       pathNode = deriveIdx(S.root, idx);
       setBox('descPath', descriptor(script, fp, pathToDesc(idx), serExt(pathNode, n.xpub, false), S.hardened ? '/*h' : '/*'));
@@ -545,7 +557,7 @@ function derive() {
     $('pathWarn').classList.remove('hidden');
     return clear('Hardened derivation needs a private key.');
   }
-  S.pathNode = pathNode;
+  S.pathNode = master ? null : pathNode; // no address table under the master key: no standard wallet uses its children directly
   S.start = startOf();
   renderRows();
 }
@@ -566,7 +578,7 @@ function renderRows(append = false) {
   const body = $('addrBody'); const token = ++S.renderToken;
   if (!append) { body.innerHTML = ''; S.rows = []; }
   const node = S.pathNode;
-  $('addrNone').textContent = S.tab === 'bip48' ? 'A multisig xpub has no addresses of its own. The wallet\'s addresses are built from the xpubs of all its seeds in the Multisig wallet card below.' : 'Nothing to show yet.';
+  $('addrNone').textContent = S.tab === 'master' ? 'The master key has no addresses of its own in standard wallets. Choose a wallet path above to see addresses.' : S.tab === 'bip48' ? 'A multisig xpub has no addresses of its own. The wallet\'s addresses are built from the xpubs of all its seeds in the Multisig wallet card below.' : 'Nothing to show yet.';
   $('addrNone').classList.toggle('hidden', !!node);
   if (!node) { setMeter('addrStatus', ''); return; }
   if (S.hardened && !node.privateKey) { setMeter('addrStatus', count('hardened children need a private key', 'bad')); return; }

@@ -226,6 +226,7 @@
         <option value="bip49">BIP49 · Nested SegWit (3…)</option>
         <option value="bip44">BIP44 · Legacy (1…)</option>
         <option value="bip48">BIP48 · Multisig key</option>
+        <option value="master">Master key · m</option>
         <option value="custom">Custom · any path and script type</option>
       </select></label>
 
@@ -298,10 +299,11 @@
         <div id="pathKeysBlock">
         <h3 class="sec">Keys at the derivation path<button type="button" class="tip" data-tip="pathkeys" aria-label="What does this mean?">?</button> <span class="p" id="pathLbl2"></span></h3>
         <div class="two">
-          <div class="field"><label class="field-label">BIP32 extended private key<button type="button" class="tip" data-tip="xprv" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span></label>
+          <div class="field"><label class="field-label"><span id="pathXprvLbl">BIP32 extended private key</span><button type="button" class="tip" data-tip="xprv" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span></label>
             <div class="term secret" id="pathXprv"><button class="copy" data-copy="pathXprv" type="button">copy</button></div></div>
-          <div class="field"><label class="field-label">BIP32 extended public key<button type="button" class="tip" data-tip="xpub" aria-label="What does this mean?">?</button> <span class="badge pub-badge" data-tip="public">public</span></label>
-            <div class="term" id="pathXpub"><button class="copy" data-copy="pathXpub" type="button">copy</button></div></div>
+          <div class="field"><label class="field-label"><span id="pathXpubLbl">BIP32 extended public key</span><button type="button" class="tip" id="pathXpubTip" data-tip="xpub" aria-label="What does this mean?">?</button> <span class="badge pub-badge" data-tip="public">public</span></label>
+            <div class="term" id="pathXpub"><button class="copy" data-copy="pathXpub" type="button">copy</button></div>
+            <div class="meter hidden" id="pathDepth"></div></div>
         </div>
         <div class="field" id="customDescWrap"><label class="field-label">Descriptor at this path<button type="button" class="tip" data-tip="descriptor" aria-label="What does this mean?">?</button> <span class="badge pub-badge" data-tip="public">public</span></label>
           <div class="term" id="descPath"><button class="copy" data-copy="descPath" type="button">copy</button></div></div>
