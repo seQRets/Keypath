@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.19.0 — 2026-12-06
+
+Security review. Nothing here changes any phrase, key or address KeyPath produces; the 231 tests confirm the standard vectors still match.
+
+- One copy of the code that decides where coins go. Paths, keys, addresses, descriptors, BIP85 child phrases and SeedQR now live in one shared module that the page, the multisig builder and the tests all use, so there is one place to review.
+- Index and path boxes refuse anything that would quietly change the path: negative numbers, numbers of 2^31 or more, and forms such as "1e3" or "0x10".
+- Multisig setup files are read more strictly. Only exact format names are accepted (a legacy P2SH file gets an error explaining that it would give different addresses), the policy must be readable and match the number of keys entered, origin paths must be valid, and only the standard /0/*, /1/* and /<0;1>/* endings are allowed.
+- A private key pasted into the multisig xpubs box is refused, and the card is blurred straight away.
+- SeedQR is offered for English phrases only. The format is defined on the English word list, so a code made from another language would restore a different wallet; the Seed QR button is turned off with a note explaining why. Seeds created in the multisig card are always English.
+- Shamir backup names the phrase's language when splitting and when recovering, because the phrase must be restored in the language it was written in. Changing the language menu re-spells a recovered phrase straight away.
+- The page hides itself whenever a new real phrase or private key is generated, pasted or typed. The demo phrase stays visible, and the multisig demo opens only its own card.
+- A root key from the other network switches the page to that network. An invalid root key clears everything derived from the previous one, and switching between derivation paths leaves no old values behind.
+- The clipboard clear after 60 seconds now waits until the page has focus if it is in the background at that moment, because browsers only allow it then. Every copy notice says so.
+- CSV downloads and copies include only the columns that are switched on, so private keys go into the file only when their column is on.
+- Card entropy is counted as cards drawn from one shuffled deck without repeats: 23 cards give 122 bits, and 52 give 225.
+- Secret fields turn off autocomplete, autocorrect, spell check and Grammarly.
+- Unused styles, element ids, library exports and a leftover debug hook were removed. The bundled libraries went from 351 KB to 232 KB.
+- The deployment and release workflows first run a read-only check: a clean install from the lockfile, the tests, and a rebuild that must match the committed file exactly. Each job has only the permissions it needs, and every GitHub Action is pinned to an exact commit.
+
 ## v2.18.0 — 2026-12-06
 
 - Squared corners everywhere. Cards, boxes and fields have small, square corners, and buttons, switches, chips and the section links at the top are no longer pill-shaped. Only the round "?" buttons, the numbered step badges, the menu button and the network dot stay circular.
