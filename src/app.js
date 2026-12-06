@@ -28,7 +28,7 @@ const TABS = {
   bip84: { purpose: 84, script: 'p2wpkh', help: 'Native SegWit (P2WPKH) addresses start with bc1q (tb1q on testnet); most wallets default to it, with lower fees than legacy.' },
   bip86: { purpose: 86, script: 'p2tr', help: 'Single-key Taproot (P2TR) addresses start with bc1p (tb1p on testnet) and are the cheapest, most private single-signature type. Bitcoin Core 22 and later, Sparrow, Ledger and Trezor support it.' },
   bip48: { purpose: 48, script: 'multisig', help: 'The seed\'s xpub for a multisig wallet: hand the line below to whoever sets up the wallet, or build it in the Multisig card.' },
-  master: { purpose: null, script: null, help: 'The key at the very top of the key tree, path m. Some services, like BitGo, ask for its xpub when you supply your own backup key. Share it only for a seed used for nothing else.' },
+  master: { purpose: null, script: null, help: 'The key at the top of the key tree. Some services, like BitGo, ask for its xpub when you supply your own backup key. Share it only for a seed used for nothing else.' },
   custom: { purpose: null, script: null, help: 'Any BIP32 path with any script type, covering the original tool\'s BIP32 and BIP141 tabs.' },
 };
 const SCRIPT_NAMES = { p2pkh: 'P2PKH (legacy)', 'p2sh-p2wpkh': 'P2WPKH in P2SH', p2wpkh: 'P2WPKH (native SegWit)', p2tr: 'P2TR (Taproot)', multisig: 'multisig cosigner key' };
@@ -475,8 +475,8 @@ function selectTab(tab) {
   $('stdFields').classList.toggle('hidden', !std); $('customFields').classList.toggle('hidden', tab !== 'custom');
   // the master key has no account level, and a descriptor built on it is no standard wallet, so neither is shown
   $('accountBlock').classList.toggle('hidden', !std); $('customDescWrap').classList.toggle('hidden', tab !== 'custom');
-  $('pathXprvLbl').textContent = master ? 'Master extended private key' : 'BIP32 extended private key';
-  $('pathXpubLbl').textContent = master ? 'Master extended public key' : 'BIP32 extended public key';
+  // the menu already names the master key and its path, so the path line and the keys heading are not repeated
+  $('pathLine').classList.toggle('hidden', master); $('pathKeysHead').classList.toggle('hidden', master);
   $('pathXpubTip').dataset.tip = master ? 'masterxpub' : 'xpub';
   $('pathDepth').classList.toggle('hidden', !master);
   if (std) $('purpose').value = TABS[tab].purpose + "'";

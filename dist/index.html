@@ -7,7 +7,7 @@
 <meta name="description" content="KeyPath: generate or inspect a BIP39 seed phrase, back it up with SLIP-39 Shamir shares, and derive BIP32 keys and Bitcoin addresses, legacy through Taproot. Single file, runs entirely offline in your browser.">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P5bOCi+mn1+Z8F/Ma8IbUa+olaILPG5DmfnnzrJgo28=' 'sha256-xpHOX33hsXXoYxCFJX9Hiu2JWX0fJUYvlNsMHci471Y=' 'sha256-ecWGrhcFH6J6y9lSd+hUE0LxSF4u/LesZZ7KJHcxs30='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P5bOCi+mn1+Z8F/Ma8IbUa+olaILPG5DmfnnzrJgo28=' 'sha256-xpHOX33hsXXoYxCFJX9Hiu2JWX0fJUYvlNsMHci471Y=' 'sha256-rBXe4/ypUgSR1GbfF5+zNd0wMUpVIEvmNTjpry9BdIg='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <script>try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var dk=t==="dark"||(t!=="light"&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbbf24'/><stop offset='.55' stop-color='%23f97316'/><stop offset='1' stop-color='%23ef4444'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(%23g)'/><g fill='none' stroke='%23fff' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'><circle cx='190' cy='256' r='74'/><path d='M264 256h176M382 256v62M440 256v50'/></g></svg>">
 <style>
@@ -928,7 +928,7 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
           </div>
         </div>
 
-        <div class="pathline"><span class="lbl">PATH</span><button type="button" class="tip" data-tip="path" aria-label="What does this mean?">?</button><span id="pathOut">m/84'/0'/0'/0</span></div>
+        <div class="pathline" id="pathLine"><span class="lbl">PATH</span><button type="button" class="tip" data-tip="path" aria-label="What does this mean?">?</button><span id="pathOut">m/84'/0'/0'/0</span></div>
         <div class="inputwarn bad hidden" id="pathWarn"><p></p></div>
 
         <div id="accountBlock">
@@ -964,11 +964,11 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
         </div>
 
         <div id="pathKeysBlock">
-        <h3 class="sec">Keys at the derivation path<button type="button" class="tip" data-tip="pathkeys" aria-label="What does this mean?">?</button> <span class="p" id="pathLbl2"></span></h3>
+        <h3 class="sec" id="pathKeysHead">Keys at the derivation path<button type="button" class="tip" data-tip="pathkeys" aria-label="What does this mean?">?</button> <span class="p" id="pathLbl2"></span></h3>
         <div class="two">
-          <div class="field"><label class="field-label"><span id="pathXprvLbl">BIP32 extended private key</span><button type="button" class="tip" data-tip="xprv" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span></label>
+          <div class="field"><label class="field-label">BIP32 extended private key<button type="button" class="tip" data-tip="xprv" aria-label="What does this mean?">?</button> <span class="badge secret-badge" data-tip="secret">secret</span></label>
             <div class="term secret" id="pathXprv"><button class="copy" data-copy="pathXprv" type="button">copy</button></div></div>
-          <div class="field"><label class="field-label"><span id="pathXpubLbl">BIP32 extended public key</span><button type="button" class="tip" id="pathXpubTip" data-tip="xpub" aria-label="What does this mean?">?</button> <span class="badge pub-badge" data-tip="public">public</span></label>
+          <div class="field"><label class="field-label">BIP32 extended public key<button type="button" class="tip" id="pathXpubTip" data-tip="xpub" aria-label="What does this mean?">?</button> <span class="badge pub-badge" data-tip="public">public</span></label>
             <div class="term" id="pathXpub"><button class="copy" data-copy="pathXpub" type="button">copy</button></div>
             <div class="meter hidden" id="pathDepth"></div></div>
         </div>
@@ -21838,7 +21838,7 @@ const TABS = {
   bip84: { purpose: 84, script: 'p2wpkh', help: 'Native SegWit (P2WPKH) addresses start with bc1q (tb1q on testnet); most wallets default to it, with lower fees than legacy.' },
   bip86: { purpose: 86, script: 'p2tr', help: 'Single-key Taproot (P2TR) addresses start with bc1p (tb1p on testnet) and are the cheapest, most private single-signature type. Bitcoin Core 22 and later, Sparrow, Ledger and Trezor support it.' },
   bip48: { purpose: 48, script: 'multisig', help: 'The seed\'s xpub for a multisig wallet: hand the line below to whoever sets up the wallet, or build it in the Multisig card.' },
-  master: { purpose: null, script: null, help: 'The key at the very top of the key tree, path m. Some services, like BitGo, ask for its xpub when you supply your own backup key. Share it only for a seed used for nothing else.' },
+  master: { purpose: null, script: null, help: 'The key at the top of the key tree. Some services, like BitGo, ask for its xpub when you supply your own backup key. Share it only for a seed used for nothing else.' },
   custom: { purpose: null, script: null, help: 'Any BIP32 path with any script type, covering the original tool\'s BIP32 and BIP141 tabs.' },
 };
 const SCRIPT_NAMES = { p2pkh: 'P2PKH (legacy)', 'p2sh-p2wpkh': 'P2WPKH in P2SH', p2wpkh: 'P2WPKH (native SegWit)', p2tr: 'P2TR (Taproot)', multisig: 'multisig cosigner key' };
@@ -22285,8 +22285,8 @@ function selectTab(tab) {
   $('stdFields').classList.toggle('hidden', !std); $('customFields').classList.toggle('hidden', tab !== 'custom');
   // the master key has no account level, and a descriptor built on it is no standard wallet, so neither is shown
   $('accountBlock').classList.toggle('hidden', !std); $('customDescWrap').classList.toggle('hidden', tab !== 'custom');
-  $('pathXprvLbl').textContent = master ? 'Master extended private key' : 'BIP32 extended private key';
-  $('pathXpubLbl').textContent = master ? 'Master extended public key' : 'BIP32 extended public key';
+  // the menu already names the master key and its path, so the path line and the keys heading are not repeated
+  $('pathLine').classList.toggle('hidden', master); $('pathKeysHead').classList.toggle('hidden', master);
   $('pathXpubTip').dataset.tip = master ? 'masterxpub' : 'xpub';
   $('pathDepth').classList.toggle('hidden', !master);
   if (std) $('purpose').value = TABS[tab].purpose + "'";
