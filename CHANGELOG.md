@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.20.1 — 2026-12-07
+
+- Release notes now open with the SHA-256 of keypath.html in a box whose copy button gives just the hash. The Assets list copies it with a "sha256:" prefix, which hash checkers reject. The changelog for the version follows, and a release without a changelog entry is refused.
+- The Verify item in the security details links to the latest release page and says where to copy the hash from.
+- The security details match the security review: the blur also covers a real phrase or private key that is pasted or typed (the demo phrase stays visible), secret fields turn off autocomplete, autocorrect, spell check and Grammarly, the clipboard clear waits until the page is back in front, and every release is rebuilt from source and refused unless it matches.
+- The entropy notes are written in full sentences.
+- Paper theme: the coffee ring is three times larger and sits partly under the cards, and the "?" buttons fill with dark ink instead of rust brown when open.
+
 ## v2.20.0 — 2026-12-06
 
 - Six themes, chosen from a picker in the menu: Light, Paper and High contrast on the top row, Dark, Dim and Terminal below. Until one is picked, the page follows the computer's light or dark setting and the picker lights Light or Dark to match; a choice is saved and applied before the page appears.
