@@ -252,5 +252,18 @@ for (const [desc, mnemonics, secret] of vectors) {
   if (secret) for (const m of mnemonics) check(`SLIP-39 re-encode ${desc}`, slip39.shareToMnemonic(slip39.mnemonicToShare(m)), m);
 }
 
+/* ---- release notes: every release opens with the explanation and the bare hash ---- */
+{
+  const { releaseNotes, HASH_LINE } = await import('../release-notes.mjs');
+  const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const tag = 'v' + JSON.parse(read('../package.json')).version, sums = read('../dist/SHA256SUMS.txt'), log = read('../CHANGELOG.md');
+  const hash = sums.split('\n').find((l) => l.endsWith('  keypath.html')).split(' ')[0];
+  let notes = ''; try { notes = releaseNotes(tag, sums, log); } catch (e) { notes = 'ERROR ' + e.message; }
+  check('release notes open with the explanation and the bare hash', notes.split('\n').slice(0, 5).join('\n'), [HASH_LINE, '', '```', hash, '```'].join('\n'));
+  check('release notes carry the changelog for ' + tag, notes.includes('## What changed\n\n- '), true);
+  let refused = false; try { releaseNotes('v0.0.0', sums, log); } catch (e) { refused = true; }
+  check('release notes refuse a tag without a changelog entry', refused, true);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

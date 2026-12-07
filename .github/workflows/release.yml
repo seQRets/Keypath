@@ -36,22 +36,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The bare hash goes in a fenced block so GitHub's copy button gives just the 64 hex characters (the Assets list
-          # copies it with a "sha256:" prefix, which hash checkers reject). The changelog section for this tag follows.
-          HASH=$(awk '$2 == "keypath.html" { print $1 }' dist/SHA256SUMS.txt)
-          test ${#HASH} -eq 64
-          CHANGES=$(awk -v h="## $GITHUB_REF_NAME " 'index($0, h) == 1 { f = 1; next } /^## / { f = 0 } f' CHANGELOG.md)
-          test -n "$(echo "$CHANGES" | tr -d '[:space:]')" # refuse to release without a changelog entry
-          {
-            echo "**SHA-256 of keypath.html.** Copy it with the button on the box below and compare it with the hash of the downloaded file."
-            echo
-            echo '```'
-            echo "$HASH"
-            echo '```'
-            echo
-            echo 'On macOS or Linux run `shasum -a 256 keypath.html`; in Windows PowerShell run `Get-FileHash keypath.html`. Then open the file on a computer that is disconnected from the internet.'
-            echo
-            echo "## What changed"
-            echo "$CHANGES"
-          } > notes.md
+          # Every release opens with the same header (one line, then the bare keypath.html hash in a fenced block so
+          # GitHub's copy button gives just the hex), then the CHANGELOG section; release-notes.mjs refuses a tag
+          # without one. It uses only Node's built-ins, so this job still installs nothing from npm.
+          node release-notes.mjs "$GITHUB_REF_NAME" > notes.md
           gh release create "$GITHUB_REF_NAME" dist/keypath.html dist/SHA256SUMS.txt --title "KeyPath $GITHUB_REF_NAME" --notes-file notes.md
