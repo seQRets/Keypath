@@ -9,7 +9,7 @@ KeyPath is a modern re-imagining of Ian Coleman's [BIP39 tool](https://github.co
 ## Download and verify
 
 1. Download `keypath.html` and `SHA256SUMS.txt` from the [latest release](https://github.com/seQRets/Keypath/releases/latest). (Do not use the browser's "Save page as" on the hosted page; browsers rewrite the file and change its hash.)
-2. Check the hash:
+2. Check the hash. The expected value is at the top of the release notes, in a box whose copy button gives just the hash (the Assets list copies it with a `sha256:` prefix, which hash checkers reject), and in `SHA256SUMS.txt`:
    - macOS / Linux: `shasum -a 256 -c SHA256SUMS.txt` (or `shasum -a 256 keypath.html` and compare by eye)
    - Windows PowerShell: `Get-FileHash keypath.html` and compare with the line for keypath.html in `SHA256SUMS.txt`
 3. Copy the file to a computer that is disconnected from the internet and open it there in a fresh browser profile with no extensions.

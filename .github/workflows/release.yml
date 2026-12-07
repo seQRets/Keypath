@@ -36,17 +36,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          HASH=$(cut -d' ' -f1 dist/SHA256SUMS.txt | head -1)
+          # The bare hash goes in a fenced block so GitHub's copy button gives just the 64 hex characters (the Assets list
+          # copies it with a "sha256:" prefix, which hash checkers reject). The changelog section for this tag follows.
+          HASH=$(awk '$2 == "keypath.html" { print $1 }' dist/SHA256SUMS.txt)
+          test ${#HASH} -eq 64
+          CHANGES=$(awk -v h="## $GITHUB_REF_NAME " 'index($0, h) == 1 { f = 1; next } /^## / { f = 0 } f' CHANGELOG.md)
+          test -n "$(echo "$CHANGES" | tr -d '[:space:]')" # refuse to release without a changelog entry
           {
-            echo "Single-file BIP39 seed phrase generator with SLIP-39 Shamir backup and Taproot support."
+            echo "**SHA-256 of keypath.html.** Copy it with the button on the box below and compare it with the hash of the downloaded file."
             echo
-            echo "Download **keypath.html**, then verify it:"
+            echo '```'
+            echo "$HASH"
+            echo '```'
             echo
-            echo '    shasum -a 256 keypath.html        # macOS / Linux'
-            echo '    Get-FileHash keypath.html         # Windows PowerShell'
+            echo 'On macOS or Linux run `shasum -a 256 keypath.html`; in Windows PowerShell run `Get-FileHash keypath.html`. Then open the file on a computer that is disconnected from the internet.'
             echo
-            echo "Expected SHA-256: \`$HASH\`"
-            echo
-            echo "Open the file on a computer that is disconnected from the internet."
+            echo "## What changed"
+            echo "$CHANGES"
           } > notes.md
           gh release create "$GITHUB_REF_NAME" dist/keypath.html dist/SHA256SUMS.txt --title "KeyPath $GITHUB_REF_NAME" --notes-file notes.md
