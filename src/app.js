@@ -130,11 +130,19 @@ function applyTheme(mode) {
 // turns transparent (style.css), so the blur never touches it: a blur of the real words keeps their lengths and outlines,
 // enough to match them against the 2,048-word list. The Seed QR gets a blurred random code the same way.
 const HIDDEN = '.sec-hidden .secret, .share.covered ol, .share.covered .share-pass input, .share.covered .rs-words';
-const decoyWords = (() => {
-  const r = new Uint32Array(400); crypto.getRandomValues(r); let i = 0; const next = (n) => r[i++] % n, out = [];
-  for (let w = 0; w < 30; w++) { let t = ''; for (let k = 3 + next(6); k > 0; k--) t += String.fromCharCode(97 + next(26)); out.push(t); }
-  return out;
-})();
+// each box draws its own random words; newDecoys() throws them all away, so a fresh phrase also looks fresh while hidden
+const decoyWords = (el) => {
+  if (!el._decoy) {
+    const r = new Uint32Array(400); crypto.getRandomValues(r); let i = 0; const next = (n) => r[i++] % n, out = [];
+    for (let w = 0; w < 30; w++) { let t = ''; for (let k = 3 + next(6); k > 0; k--) t += String.fromCharCode(97 + next(26)); out.push(t); }
+    el._decoy = out;
+  }
+  return el._decoy;
+};
+function newDecoys() {
+  for (const el of document.querySelectorAll('[data-decoy-key]')) { delete el.dataset.decoyKey; el._decoy = null; }
+  refreshDecoys();
+}
 const svgUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 const svgSafe = (t) => t.replace(/[<>&"']/g, '');
 let decoyInk = '#888', measure = null;
@@ -146,7 +154,7 @@ function decoyFor(el) {
   measure.font = `${size}px ${cs.fontFamily}`;
   const single = el.tagName === 'INPUT', budget = single ? 26 : 120; // characters of decoy, the same whatever the secret is
   const lines = [''], space = measure.measureText(' ').width; let used = 0, lineW = 0;
-  for (const w of decoyWords) {
+  for (const w of decoyWords(el)) {
     if (used >= budget) break;
     const ww = measure.measureText(w).width;
     if (lineW && lineW + space + ww > width) { if (single) break; lines.push(''); lineW = 0; }
@@ -370,6 +378,7 @@ $('lang').addEventListener('change', () => {
 document.querySelectorAll('#wordCount button').forEach((b) => b.addEventListener('click', () => { markWordCount(+b.dataset.n); S.words = +b.dataset.n; if (!entropyLenTouched && $('entropy').value.trim() && entropyFromString($('entropy').value).base.str === 'base 6 (dice)') setMnemonicFromEntropy(); }));
 function markWordCount(n) { document.querySelectorAll('#wordCount button').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.n === n ? 'true' : 'false')); }
 $('generateBtn').addEventListener('click', () => {
+  newDecoys();
   const strength = S.words * 32 / 3;
   const data = crypto.getRandomValues(new Uint8Array(strength / 8));
   $('phrase').value = bip39.entropyToMnemonic(data, wordlists[S.lang].words);
@@ -399,6 +408,7 @@ $('phrase').addEventListener('input', () => {
 // Demo: the well-known BIP39 test phrase, so people can explore every feature without creating a real seed.
 const DEMO_PHRASE = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 $('demoBtn').addEventListener('click', () => {
+  newDecoys();
   $('lang').value = 'english'; S.lang = S.prevLang = 'english'; $('passphrase').value = '';
   $('phrase').value = DEMO_PHRASE; onPhraseInput(false); revealForDemo();
   toast('Demo phrase loaded: explore freely, never fund it');

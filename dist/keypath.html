@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta name="google" content="notranslate">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SeY/HGKEqm3tAdy8KYKCHCRrhL3lVgQ2Vvhm30lQqus=' 'sha256-ZOekaMTzB/tm1bHNaOn29LrGJ6fit+0XD+N8tuazAHA=' 'sha256-fqA3cHwyzWDm0AI6cf7ERI1fk4SJyNkfMdyJeeu1uwk='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SeY/HGKEqm3tAdy8KYKCHCRrhL3lVgQ2Vvhm30lQqus=' 'sha256-ZOekaMTzB/tm1bHNaOn29LrGJ6fit+0XD+N8tuazAHA=' 'sha256-uJDDve4wj55hdq4uPb1sdOQKd+jnT+oTZ5mclNg1Nzg='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <script>if(window.top===window.self)document.documentElement.classList.add("top");try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var lt=t==="light"||t==="paper"||t==="contrast";var dk=t==="dark"||t==="dim"||t==="terminal"||(!lt&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");if(t==="dim"||t==="terminal"||t==="paper"||t==="contrast")document.documentElement.setAttribute("data-tone",t);</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbbf24'/><stop offset='.55' stop-color='%23f97316'/><stop offset='1' stop-color='%23ef4444'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(%23g)'/><g fill='none' stroke='%23fff' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'><circle cx='190' cy='256' r='74'/><path d='M264 256h176M382 256v62M440 256v50'/></g></svg>">
 <style>
@@ -22136,11 +22136,19 @@ function applyTheme(mode) {
 // turns transparent (style.css), so the blur never touches it: a blur of the real words keeps their lengths and outlines,
 // enough to match them against the 2,048-word list. The Seed QR gets a blurred random code the same way.
 const HIDDEN = '.sec-hidden .secret, .share.covered ol, .share.covered .share-pass input, .share.covered .rs-words';
-const decoyWords = (() => {
-  const r = new Uint32Array(400); crypto.getRandomValues(r); let i = 0; const next = (n) => r[i++] % n, out = [];
-  for (let w = 0; w < 30; w++) { let t = ''; for (let k = 3 + next(6); k > 0; k--) t += String.fromCharCode(97 + next(26)); out.push(t); }
-  return out;
-})();
+// each box draws its own random words; newDecoys() throws them all away, so a fresh phrase also looks fresh while hidden
+const decoyWords = (el) => {
+  if (!el._decoy) {
+    const r = new Uint32Array(400); crypto.getRandomValues(r); let i = 0; const next = (n) => r[i++] % n, out = [];
+    for (let w = 0; w < 30; w++) { let t = ''; for (let k = 3 + next(6); k > 0; k--) t += String.fromCharCode(97 + next(26)); out.push(t); }
+    el._decoy = out;
+  }
+  return el._decoy;
+};
+function newDecoys() {
+  for (const el of document.querySelectorAll('[data-decoy-key]')) { delete el.dataset.decoyKey; el._decoy = null; }
+  refreshDecoys();
+}
 const svgUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 const svgSafe = (t) => t.replace(/[<>&"']/g, '');
 let decoyInk = '#888', measure = null;
@@ -22152,7 +22160,7 @@ function decoyFor(el) {
   measure.font = `${size}px ${cs.fontFamily}`;
   const single = el.tagName === 'INPUT', budget = single ? 26 : 120; // characters of decoy, the same whatever the secret is
   const lines = [''], space = measure.measureText(' ').width; let used = 0, lineW = 0;
-  for (const w of decoyWords) {
+  for (const w of decoyWords(el)) {
     if (used >= budget) break;
     const ww = measure.measureText(w).width;
     if (lineW && lineW + space + ww > width) { if (single) break; lines.push(''); lineW = 0; }
@@ -22376,6 +22384,7 @@ $('lang').addEventListener('change', () => {
 document.querySelectorAll('#wordCount button').forEach((b) => b.addEventListener('click', () => { markWordCount(+b.dataset.n); S.words = +b.dataset.n; if (!entropyLenTouched && $('entropy').value.trim() && entropyFromString($('entropy').value).base.str === 'base 6 (dice)') setMnemonicFromEntropy(); }));
 function markWordCount(n) { document.querySelectorAll('#wordCount button').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.n === n ? 'true' : 'false')); }
 $('generateBtn').addEventListener('click', () => {
+  newDecoys();
   const strength = S.words * 32 / 3;
   const data = crypto.getRandomValues(new Uint8Array(strength / 8));
   $('phrase').value = bip39.entropyToMnemonic(data, wordlists[S.lang].words);
@@ -22405,6 +22414,7 @@ $('phrase').addEventListener('input', () => {
 // Demo: the well-known BIP39 test phrase, so people can explore every feature without creating a real seed.
 const DEMO_PHRASE = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 $('demoBtn').addEventListener('click', () => {
+  newDecoys();
   $('lang').value = 'english'; S.lang = S.prevLang = 'english'; $('passphrase').value = '';
   $('phrase').value = DEMO_PHRASE; onPhraseInput(false); revealForDemo();
   toast('Demo phrase loaded: explore freely, never fund it');
