@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.20.4 — 2026-12-13
+
+- In the Paper theme, narrow windows and phones now get two pencil doodles beside the logo, the tally marks and the coin, which scroll with the page. From 1100 px wide the margin doodles take over as before.
+- The orange network dot stays round when its sentence wraps on narrow screens, and now sits at the start of the sentence.
+
 ## v2.20.3 — 2026-12-13
 
 - Hidden secrets now show a short, strongly blurred paragraph of random letters, wrapped to each box in its own font, instead of a cover that filled the whole field. The letters are fake, the same length for every secret, and new each time Generate or Try the demo phrase is pressed, so a screenshot shows nothing of the real words or their lengths. The real text stays invisible underneath. The Seed QR shows a blurred random code.
