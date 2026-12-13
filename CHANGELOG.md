@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.20.3 — 2026-12-13
+
+- Hidden secrets now show a short, strongly blurred paragraph of random letters, wrapped to each box in its own font, instead of a cover that filled the whole field. The letters are fake, the same length for every secret, and new each time Generate or Try the demo phrase is pressed, so a screenshot shows nothing of the real words or their lengths. The real text stays invisible underneath. The Seed QR shows a blurred random code.
+- Each box shows its own random letters, so the phrase box and the numbered list no longer look identical.
+- In the Paper theme, the pencil marks in the margins now show on windows from 1100 px wide, sliding off the window edge as it narrows so they stay clear of the text.
+
 ## v2.20.2 — 2026-12-13
 
 - Hidden secrets are no longer blurred. A blur keeps each word's length and outline, and with only 2,048 possible words that is enough to guess a phrase from a screenshot. The real text now turns invisible and a ready-blurred decoy shows in its place; the Seed QR code is hidden the same way.
