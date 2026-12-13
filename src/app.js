@@ -122,7 +122,65 @@ function applyTheme(mode) {
   if (TONES[mode]) document.documentElement.setAttribute('data-tone', mode); else document.documentElement.removeAttribute('data-tone');
   const shown = mode === 'system' ? (dark ? 'dark' : 'light') : mode; // following the computer: light up the theme it resolved to
   for (const b of $('themePick').querySelectorAll('.mode-btn')) b.setAttribute('aria-pressed', String(b.dataset.mode === shown));
+  buildDecoys();
 }
+// What a hidden secret shows: a short paragraph of random letters under a strong blur, wrapped to the box's own width and
+// in its own font, so it reads as blurred text. The letters are new on every load and the length is fixed (about two lines,
+// one short line in a single-line field), so nothing about the real secret's words or length shows. The real text underneath
+// turns transparent (style.css), so the blur never touches it: a blur of the real words keeps their lengths and outlines,
+// enough to match them against the 2,048-word list. The Seed QR gets a blurred random code the same way.
+const HIDDEN = '.sec-hidden .secret, .share.covered ol, .share.covered .share-pass input, .share.covered .rs-words';
+const decoyWords = (() => {
+  const r = new Uint32Array(400); crypto.getRandomValues(r); let i = 0; const next = (n) => r[i++] % n, out = [];
+  for (let w = 0; w < 30; w++) { let t = ''; for (let k = 3 + next(6); k > 0; k--) t += String.fromCharCode(97 + next(26)); out.push(t); }
+  return out;
+})();
+const svgUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+const svgSafe = (t) => t.replace(/[<>&"']/g, '');
+let decoyInk = '#888', measure = null;
+function decoyFor(el) {
+  const cs = getComputedStyle(el), size = parseFloat(cs.fontSize) || 14, lh = parseFloat(cs.lineHeight) || size * 1.45;
+  const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0, padT = parseFloat(cs.paddingTop) || 0;
+  const width = el.clientWidth - padL - padR; if (width < 40) return null;
+  measure = measure || document.createElement('canvas').getContext('2d');
+  measure.font = `${size}px ${cs.fontFamily}`;
+  const single = el.tagName === 'INPUT', budget = single ? 26 : 120; // characters of decoy, the same whatever the secret is
+  const lines = [''], space = measure.measureText(' ').width; let used = 0, lineW = 0;
+  for (const w of decoyWords) {
+    if (used >= budget) break;
+    const ww = measure.measureText(w).width;
+    if (lineW && lineW + space + ww > width) { if (single) break; lines.push(''); lineW = 0; }
+    lines[lines.length - 1] += (lineW ? ' ' : '') + w; lineW += (lineW ? space : 0) + ww; used += w.length + 1;
+  }
+  const visible = Math.max(1, Math.floor((el.clientHeight - padT) / lh) || 1); lines.length = Math.min(lines.length, visible);
+  const sd = (size * 0.42).toFixed(1), m = Math.ceil(size * 1.6), W = Math.ceil(width + 2 * m), H = Math.ceil(lines.length * lh + 2 * m);
+  const text = lines.map((t, k) => `<text x='${m}' y='${(m + k * lh + lh * 0.72).toFixed(1)}' xml:space='preserve'>${svgSafe(t)}</text>`).join('');
+  const fam = svgSafe(cs.fontFamily).replace(/,\s*/g, ',');
+  return { img: svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}'><filter id='b' x='0' y='0' width='${W}' height='${H}' filterUnits='userSpaceOnUse'><feGaussianBlur stdDeviation='${sd}'/></filter><g filter='url(#b)' fill='${decoyInk}' fill-opacity='.8' font-family='${fam}' font-size='${size}'>${text}</g></svg>`), pos: `${(padL - m).toFixed(1)}px ${(padT - m).toFixed(1)}px` };
+}
+let decoyQueued = false;
+function refreshDecoys() {
+  if (decoyQueued) return; decoyQueued = true;
+  requestAnimationFrame(() => {
+    decoyQueued = false;
+    for (const el of document.querySelectorAll(HIDDEN)) {
+      const d = decoyFor(el), key = d ? d.img + d.pos : '';
+      if (el.dataset.decoyKey === key) continue; el.dataset.decoyKey = key;
+      if (d) { el.style.setProperty('--decoy-text', d.img); el.style.setProperty('--decoy-pos', d.pos); } else { el.style.removeProperty('--decoy-text'); el.style.removeProperty('--decoy-pos'); }
+    }
+  });
+}
+function buildDecoys() {
+  decoyInk = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#888';
+  const r = new Uint32Array(640); crypto.getRandomValues(r);
+  let cells = ''; for (let k = 0; k < 625; k++) if (r[k] & 1) cells += `<rect x='${(k % 25) * 8}' y='${Math.floor(k / 25) * 8}' width='8' height='8'/>`;
+  document.documentElement.style.setProperty('--decoy-qr', svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='b'><feGaussianBlur stdDeviation='7'/></filter><g filter='url(#b)' fill='${decoyInk}' fill-opacity='.85'>${cells}</g></svg>`));
+  for (const el of document.querySelectorAll('[data-decoy-key]')) delete el.dataset.decoyKey; // the ink changed: redraw them all
+  refreshDecoys();
+}
+// redraw when something is hidden, a share appears, the theme changes or the window resizes
+new MutationObserver(refreshDecoys).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+new ResizeObserver(refreshDecoys).observe(document.body);
 $('themePick').addEventListener('click', (e) => {
   const b = e.target.closest('.mode-btn'); if (!b) return;
   const mode = b.dataset.mode;

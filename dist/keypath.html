@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta name="google" content="notranslate">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SeY/HGKEqm3tAdy8KYKCHCRrhL3lVgQ2Vvhm30lQqus=' 'sha256-ZOekaMTzB/tm1bHNaOn29LrGJ6fit+0XD+N8tuazAHA=' 'sha256-ULVbhesQLbf+vn4kHH1Olx+Vf4hWOIWTOdp1FV0h4pQ='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SeY/HGKEqm3tAdy8KYKCHCRrhL3lVgQ2Vvhm30lQqus=' 'sha256-ZOekaMTzB/tm1bHNaOn29LrGJ6fit+0XD+N8tuazAHA=' 'sha256-fqA3cHwyzWDm0AI6cf7ERI1fk4SJyNkfMdyJeeu1uwk='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <script>if(window.top===window.self)document.documentElement.classList.add("top");try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var lt=t==="light"||t==="paper"||t==="contrast";var dk=t==="dark"||t==="dim"||t==="terminal"||(!lt&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");if(t==="dim"||t==="terminal"||t==="paper"||t==="contrast")document.documentElement.setAttribute("data-tone",t);</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbbf24'/><stop offset='.55' stop-color='%23f97316'/><stop offset='1' stop-color='%23ef4444'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(%23g)'/><g fill='none' stroke='%23fff' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'><circle cx='190' cy='256' r='74'/><path d='M264 256h176M382 256v62M440 256v50'/></g></svg>">
 <style>
@@ -266,11 +266,11 @@ select { appearance: none; -webkit-appearance: none; padding-right: 2.1rem; back
 /* secrets */
 /* each card carries its own hidden state; the menu's Hide/Reveal private info sets every card at once */
 /* Hidden secrets are never blurred themselves: a blur keeps each word's length and outline, and with a 2,048-word list and a
-   known font that is enough to match the words from a screenshot. The text turns fully transparent and one fixed row of sixteen
-   dots shows in its place, the same for every secret (one dot per letter would give the lengths away), so nothing of it shows; the box keeps its size, and copy buttons stay visible and working. An empty box
+   known font that is enough to match the words from a screenshot. The text turns fully transparent and blurred random letters
+   (buildDecoys in app.js, new on every load) show in its place, so nothing of its length or shape shows; the box keeps its size, and copy buttons stay visible and working. An empty box
    (placeholder shown) has nothing to hide. The same cover hides share words, typed share passphrases and restore words. */
 :is(.sec-hidden .secret, .share.covered ol, .share.covered .share-pass input, .share.covered .rs-words):not(:placeholder-shown) {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='12'%3E%3Cg fill='rgb(128,128,128)' fill-opacity='.85'%3E%3Ccircle cx='6' cy='6' r='3.4'/%3E%3Ccircle cx='18' cy='6' r='3.4'/%3E%3Ccircle cx='30' cy='6' r='3.4'/%3E%3Ccircle cx='42' cy='6' r='3.4'/%3E%3Ccircle cx='54' cy='6' r='3.4'/%3E%3Ccircle cx='66' cy='6' r='3.4'/%3E%3Ccircle cx='78' cy='6' r='3.4'/%3E%3Ccircle cx='90' cy='6' r='3.4'/%3E%3Ccircle cx='102' cy='6' r='3.4'/%3E%3Ccircle cx='114' cy='6' r='3.4'/%3E%3Ccircle cx='126' cy='6' r='3.4'/%3E%3Ccircle cx='138' cy='6' r='3.4'/%3E%3Ccircle cx='150' cy='6' r='3.4'/%3E%3Ccircle cx='162' cy='6' r='3.4'/%3E%3Ccircle cx='174' cy='6' r='3.4'/%3E%3Ccircle cx='186' cy='6' r='3.4'/%3E%3C/g%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: 0.65rem 0.62rem !important; background-size: 192px 12px !important;
+  background-image: var(--decoy-text, none) !important; background-repeat: no-repeat !important; background-position: var(--decoy-pos, 0 0) !important; background-size: auto !important;
   user-select: none; pointer-events: none; caret-color: var(--ink);
 }
 :is(.sec-hidden .secret, .share.covered ol, .share.covered .share-pass input, .share.covered .rs-words):not(:placeholder-shown),
@@ -442,8 +442,8 @@ details.phrase-list .adv-body { padding-top: 0.9rem; }
 
 /* ---------- QR reveal ---------- */
 .qr-stage { position: relative; }
-/* the real code is hidden, not blurred (a blurred code keeps enough of its pattern to rebuild); fixed rows of dots show in its place */
-.qr-stage.covered .qr-wrap { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='60'%3E%3Cg fill='rgb(128,128,128)' fill-opacity='.85'%3E%3Ccircle cx='6' cy='6' r='3.4'/%3E%3Ccircle cx='18' cy='6' r='3.4'/%3E%3Ccircle cx='30' cy='6' r='3.4'/%3E%3Ccircle cx='42' cy='6' r='3.4'/%3E%3Ccircle cx='54' cy='6' r='3.4'/%3E%3Ccircle cx='66' cy='6' r='3.4'/%3E%3Ccircle cx='78' cy='6' r='3.4'/%3E%3Ccircle cx='90' cy='6' r='3.4'/%3E%3Ccircle cx='102' cy='6' r='3.4'/%3E%3Ccircle cx='114' cy='6' r='3.4'/%3E%3Ccircle cx='126' cy='6' r='3.4'/%3E%3Ccircle cx='138' cy='6' r='3.4'/%3E%3Ccircle cx='150' cy='6' r='3.4'/%3E%3Ccircle cx='162' cy='6' r='3.4'/%3E%3Ccircle cx='174' cy='6' r='3.4'/%3E%3Ccircle cx='186' cy='6' r='3.4'/%3E%3Ccircle cx='6' cy='30' r='3.4'/%3E%3Ccircle cx='18' cy='30' r='3.4'/%3E%3Ccircle cx='30' cy='30' r='3.4'/%3E%3Ccircle cx='42' cy='30' r='3.4'/%3E%3Ccircle cx='54' cy='30' r='3.4'/%3E%3Ccircle cx='66' cy='30' r='3.4'/%3E%3Ccircle cx='78' cy='30' r='3.4'/%3E%3Ccircle cx='90' cy='30' r='3.4'/%3E%3Ccircle cx='102' cy='30' r='3.4'/%3E%3Ccircle cx='114' cy='30' r='3.4'/%3E%3Ccircle cx='126' cy='30' r='3.4'/%3E%3Ccircle cx='138' cy='30' r='3.4'/%3E%3Ccircle cx='150' cy='30' r='3.4'/%3E%3Ccircle cx='162' cy='30' r='3.4'/%3E%3Ccircle cx='174' cy='30' r='3.4'/%3E%3Ccircle cx='186' cy='30' r='3.4'/%3E%3Ccircle cx='6' cy='54' r='3.4'/%3E%3Ccircle cx='18' cy='54' r='3.4'/%3E%3Ccircle cx='30' cy='54' r='3.4'/%3E%3Ccircle cx='42' cy='54' r='3.4'/%3E%3Ccircle cx='54' cy='54' r='3.4'/%3E%3Ccircle cx='66' cy='54' r='3.4'/%3E%3Ccircle cx='78' cy='54' r='3.4'/%3E%3Ccircle cx='90' cy='54' r='3.4'/%3E%3Ccircle cx='102' cy='54' r='3.4'/%3E%3Ccircle cx='114' cy='54' r='3.4'/%3E%3Ccircle cx='126' cy='54' r='3.4'/%3E%3Ccircle cx='138' cy='54' r='3.4'/%3E%3Ccircle cx='150' cy='54' r='3.4'/%3E%3Ccircle cx='162' cy='54' r='3.4'/%3E%3Ccircle cx='174' cy='54' r='3.4'/%3E%3Ccircle cx='186' cy='54' r='3.4'/%3E%3C/g%3E%3C/svg%3E") center / 60% auto no-repeat; visibility: visible; }
+/* the real code is hidden, not blurred (a blurred code keeps enough of its pattern to rebuild); a blurred random code shows in its place */
+.qr-stage.covered .qr-wrap { background: var(--decoy-qr, none) center / 100% 100% no-repeat; visibility: visible; }
 .qr-stage.covered .qr-wrap > * { visibility: hidden; }
 
 /* ---------- tooltips ---------- */
@@ -1344,7 +1344,7 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
       <div class="adv-body" style="padding-top:0.9rem">
       <div class="limits">
       <div class="limit"><span class="lm-tag">No network</span><p>One self-contained file with no external scripts, fonts or images. A Content Security Policy baked into the page blocks every outbound connection and refuses to run any script other than the ones it was built with, so an injected or altered script cannot run. The page stays blank inside another site's frame, so it cannot be overlaid, and it asks the browser not to translate it, because translating sends the page's text away. <strong>Nothing you type leaves this page.</strong></p></div>
-      <div class="limit"><span class="lm-tag">No storage</span><p>Your phrase, seed and keys are never written to disk. The only things remembered between visits are the theme and the tooltip setting. Secret fields switch off the browser's autocomplete, autocorrect and spell check, and tell Grammarly to stay out. Fields are wiped when you leave the page. Private values are hidden as soon as a new real phrase or private key is generated, pasted or typed, and again after five minutes without activity; the demo phrase stays visible. A hidden value is not blurred, because a blur keeps each word's shape, which is enough to guess the words. The real text disappears and the same row of dots shows in its place for every secret. Printing the page leaves every secret blank.</p></div>
+      <div class="limit"><span class="lm-tag">No storage</span><p>Your phrase, seed and keys are never written to disk. The only things remembered between visits are the theme and the tooltip setting. Secret fields switch off the browser's autocomplete, autocorrect and spell check, and tell Grammarly to stay out. Fields are wiped when you leave the page. Private values are hidden as soon as a new real phrase or private key is generated, pasted or typed, and again after five minutes without activity; the demo phrase stays visible. A hidden value is not blurred, because a blur keeps each word's shape, which is enough to guess the words. The real text disappears, and blurred random letters of the same length for every secret show in its place. Printing the page leaves every secret blank.</p></div>
       <div class="limit"><span class="lm-tag">Clipboard</span><p>Copying a secret puts it on your system clipboard, which some clipboard managers and phone-to-computer sync features upload. KeyPath clears its copy from the clipboard after 60 seconds. A browser only lets a page change the clipboard while the page is in front, so if it is in the background then, the clear happens as soon as it comes back, and the copy notice says so. Copy secrets only when you must, and never on a machine that syncs its clipboard.</p></div>
       <div class="limit"><span class="lm-tag">Randomness</span><p>Every random value in KeyPath, for Generate, Create the seeds here and Shamir shares, comes from the browser's own cryptographic random number generator, <code>crypto.getRandomValues()</code>, part of the Web Crypto API. There is no <code>Math.random</code> anywhere in the code and no home-made generator. The browser fills <code>getRandomValues()</code> from the operating system's secure random source; on a Mac, that is the kernel's random number generator. If the browser has no secure source, Generate is switched off rather than falling back to anything weaker. Cryptography comes from the audited noble and scure libraries; address derivation, Shamir sharing and Seed QR were checked against the official test vectors of each standard.</p></div>
       <div class="limit warn"><span class="lm-tag">Verify</span><p>Only trust a copy of this file whose SHA-256 hash matches the one published with the release. On a Mac or Linux: <code>shasum -a 256 keypath.html</code>. On Windows PowerShell: <code>Get-FileHash keypath.html</code>. The expected hash is at the top of the <a href="https://github.com/seQRets/Keypath/releases/latest" target="_blank" rel="noopener noreferrer">latest release page</a>, in a box whose copy button gives just the hash, and in SHA256SUMS.txt next to the download. The Assets list on that page puts "sha256:" in front of the hash, so leave that part out if you copy it from there. A page cannot vouch for itself; the hash is how you know it has not been tampered with. Every release is rebuilt from the source code on GitHub's servers, and the release is refused unless the rebuild matches the published file byte for byte.</p></div>
@@ -21928,7 +21928,7 @@ window.KEYPATH_GLOSSARY = {
   public: { t: 'Public', d: 'This value is safe to share with a wallet you want to use for watching balances. It lets someone see your addresses and balances, but never spend.' },
   entropy: { t: 'Entropy', d: 'Randomness. A seed phrase is only as safe as the random numbers it was made from. The Generate button uses your browser\'s built-in random number generator; the entropy panel lets you supply your own randomness from dice, coins or cards instead, and shows how the phrase was built from it. Dice are hashed exactly as typed, the way hardware wallets that accept dice do it, with the word count from the Words selector: 50 rolls are enough for 12 words, 100 for 24. Other inputs are used raw unless you choose a word count in the Mnemonic length menu. The checksum is always added for you.' },
   seedqr: { t: 'Seed QR', d: 'Your seed phrase drawn as a QR code, so an offline signing device such as SeedSigner or Krux can load it with its camera instead of you typing 24 words on a tiny screen. It is your whole phrase in one picture. Treat the picture like the words.' },
-  hide: { t: 'Hide private info', d: 'Hides every secret on the page behind a row of dots: the phrase, seed, private keys. KeyPath turns this on by itself whenever a phrase is generated, and again after five minutes without activity. You can still click into a hidden field and type, for example a passphrase, without it ever appearing on screen; just type carefully. Nothing is deleted; click Reveal to see the values. The copy buttons keep working while everything is hidden, so a secret can be moved somewhere private without ever being shown.' },
+  hide: { t: 'Hide private info', d: 'Hides every secret on the page behind blurred random letters: the phrase, seed, private keys. KeyPath turns this on by itself whenever a phrase is generated, and again after five minutes without activity. You can still click into a hidden field and type, for example a passphrase, without it ever appearing on screen; just type carefully. Nothing is deleted; click Reveal to see the values. The copy buttons keep working while everything is hidden, so a secret can be moved somewhere private without ever being shown.' },
   passphrase: { t: 'Passphrase (25th word)', d: 'An optional extra word or sentence of your choosing, added on top of the phrase. The same 12 words with a different passphrase open a completely different, empty-looking wallet. It protects you if the paper phrase is found, but if you forget it your coins are gone forever. Leave it empty unless your wallet already uses one.' },
   shamir: { t: 'Shamir backup', d: 'A way to split one secret into several pieces so that, for example, any 2 of 3 pieces rebuild it while a single piece reveals nothing. Named after Adi Shamir, who invented the mathematics in 1979. You might keep one piece at home, one with family and one in a safe deposit box. KeyPath uses SLIP-39, the standard Trezor reads.' },
   slip39: { t: 'SLIP-39', d: 'The standard, written by the makers of the Trezor wallet, that says exactly how Shamir pieces are turned into word lists. Because it is a standard, pieces made here can be recovered by other SLIP-39 tools years from now, not only by this page.' },
@@ -22125,7 +22125,65 @@ function applyTheme(mode) {
   if (TONES[mode]) document.documentElement.setAttribute('data-tone', mode); else document.documentElement.removeAttribute('data-tone');
   const shown = mode === 'system' ? (dark ? 'dark' : 'light') : mode; // following the computer: light up the theme it resolved to
   for (const b of $('themePick').querySelectorAll('.mode-btn')) b.setAttribute('aria-pressed', String(b.dataset.mode === shown));
+  buildDecoys();
 }
+// What a hidden secret shows: a short paragraph of random letters under a strong blur, wrapped to the box's own width and
+// in its own font, so it reads as blurred text. The letters are new on every load and the length is fixed (about two lines,
+// one short line in a single-line field), so nothing about the real secret's words or length shows. The real text underneath
+// turns transparent (style.css), so the blur never touches it: a blur of the real words keeps their lengths and outlines,
+// enough to match them against the 2,048-word list. The Seed QR gets a blurred random code the same way.
+const HIDDEN = '.sec-hidden .secret, .share.covered ol, .share.covered .share-pass input, .share.covered .rs-words';
+const decoyWords = (() => {
+  const r = new Uint32Array(400); crypto.getRandomValues(r); let i = 0; const next = (n) => r[i++] % n, out = [];
+  for (let w = 0; w < 30; w++) { let t = ''; for (let k = 3 + next(6); k > 0; k--) t += String.fromCharCode(97 + next(26)); out.push(t); }
+  return out;
+})();
+const svgUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+const svgSafe = (t) => t.replace(/[<>&"']/g, '');
+let decoyInk = '#888', measure = null;
+function decoyFor(el) {
+  const cs = getComputedStyle(el), size = parseFloat(cs.fontSize) || 14, lh = parseFloat(cs.lineHeight) || size * 1.45;
+  const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0, padT = parseFloat(cs.paddingTop) || 0;
+  const width = el.clientWidth - padL - padR; if (width < 40) return null;
+  measure = measure || document.createElement('canvas').getContext('2d');
+  measure.font = `${size}px ${cs.fontFamily}`;
+  const single = el.tagName === 'INPUT', budget = single ? 26 : 120; // characters of decoy, the same whatever the secret is
+  const lines = [''], space = measure.measureText(' ').width; let used = 0, lineW = 0;
+  for (const w of decoyWords) {
+    if (used >= budget) break;
+    const ww = measure.measureText(w).width;
+    if (lineW && lineW + space + ww > width) { if (single) break; lines.push(''); lineW = 0; }
+    lines[lines.length - 1] += (lineW ? ' ' : '') + w; lineW += (lineW ? space : 0) + ww; used += w.length + 1;
+  }
+  const visible = Math.max(1, Math.floor((el.clientHeight - padT) / lh) || 1); lines.length = Math.min(lines.length, visible);
+  const sd = (size * 0.42).toFixed(1), m = Math.ceil(size * 1.6), W = Math.ceil(width + 2 * m), H = Math.ceil(lines.length * lh + 2 * m);
+  const text = lines.map((t, k) => `<text x='${m}' y='${(m + k * lh + lh * 0.72).toFixed(1)}' xml:space='preserve'>${svgSafe(t)}</text>`).join('');
+  const fam = svgSafe(cs.fontFamily).replace(/,\s*/g, ',');
+  return { img: svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}'><filter id='b' x='0' y='0' width='${W}' height='${H}' filterUnits='userSpaceOnUse'><feGaussianBlur stdDeviation='${sd}'/></filter><g filter='url(#b)' fill='${decoyInk}' fill-opacity='.8' font-family='${fam}' font-size='${size}'>${text}</g></svg>`), pos: `${(padL - m).toFixed(1)}px ${(padT - m).toFixed(1)}px` };
+}
+let decoyQueued = false;
+function refreshDecoys() {
+  if (decoyQueued) return; decoyQueued = true;
+  requestAnimationFrame(() => {
+    decoyQueued = false;
+    for (const el of document.querySelectorAll(HIDDEN)) {
+      const d = decoyFor(el), key = d ? d.img + d.pos : '';
+      if (el.dataset.decoyKey === key) continue; el.dataset.decoyKey = key;
+      if (d) { el.style.setProperty('--decoy-text', d.img); el.style.setProperty('--decoy-pos', d.pos); } else { el.style.removeProperty('--decoy-text'); el.style.removeProperty('--decoy-pos'); }
+    }
+  });
+}
+function buildDecoys() {
+  decoyInk = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#888';
+  const r = new Uint32Array(640); crypto.getRandomValues(r);
+  let cells = ''; for (let k = 0; k < 625; k++) if (r[k] & 1) cells += `<rect x='${(k % 25) * 8}' y='${Math.floor(k / 25) * 8}' width='8' height='8'/>`;
+  document.documentElement.style.setProperty('--decoy-qr', svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='b'><feGaussianBlur stdDeviation='7'/></filter><g filter='url(#b)' fill='${decoyInk}' fill-opacity='.85'>${cells}</g></svg>`));
+  for (const el of document.querySelectorAll('[data-decoy-key]')) delete el.dataset.decoyKey; // the ink changed: redraw them all
+  refreshDecoys();
+}
+// redraw when something is hidden, a share appears, the theme changes or the window resizes
+new MutationObserver(refreshDecoys).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+new ResizeObserver(refreshDecoys).observe(document.body);
 $('themePick').addEventListener('click', (e) => {
   const b = e.target.closest('.mode-btn'); if (!b) return;
   const mode = b.dataset.mode;
