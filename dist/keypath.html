@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta name="google" content="notranslate">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SeY/HGKEqm3tAdy8KYKCHCRrhL3lVgQ2Vvhm30lQqus=' 'sha256-ZOekaMTzB/tm1bHNaOn29LrGJ6fit+0XD+N8tuazAHA=' 'sha256-uJDDve4wj55hdq4uPb1sdOQKd+jnT+oTZ5mclNg1Nzg='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SeY/HGKEqm3tAdy8KYKCHCRrhL3lVgQ2Vvhm30lQqus=' 'sha256-ZOekaMTzB/tm1bHNaOn29LrGJ6fit+0XD+N8tuazAHA=' 'sha256-vwl3Ruu06AkFhIKNpZPBmw0RU2xlEcgBNVYb/XEdFAY='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <script>if(window.top===window.self)document.documentElement.classList.add("top");try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var lt=t==="light"||t==="paper"||t==="contrast";var dk=t==="dark"||t==="dim"||t==="terminal"||(!lt&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");if(t==="dim"||t==="terminal"||t==="paper"||t==="contrast")document.documentElement.setAttribute("data-tone",t);</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbbf24'/><stop offset='.55' stop-color='%23f97316'/><stop offset='1' stop-color='%23ef4444'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(%23g)'/><g fill='none' stroke='%23fff' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'><circle cx='190' cy='256' r='74'/><path d='M264 256h176M382 256v62M440 256v50'/></g></svg>">
 <style>
@@ -152,10 +152,11 @@ h1 .op { color: var(--ink); display: block; font-size: clamp(2.8rem, 8.5vw, 4.2r
 h1 .op .key { color: var(--accent); } /* the accent sits on "Key" only */
 h1 .sub { display: block; font-family: var(--sans); font-size: 1.15rem; font-weight: 600; letter-spacing: 0.01em; color: var(--ink); margin-top: 0.55rem; }
 .lede { color: var(--ink-soft); font-size: 1.06rem; max-width: 54ch; margin: 0 auto; }
-.topnav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 1.6rem; }
-.topnav a { font-size: 0.85rem; text-decoration: none; color: var(--ink-soft); background: var(--panel); border: 1px solid var(--line); border-radius: var(--pill); padding: 0.4rem 0.95rem; transition: color .15s ease, border-color .15s ease; }
-.topnav a:hover { color: var(--accent-ink); border-color: var(--accent); }
-.topnav a.tap { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-wash); }
+.topnav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.6rem; margin-top: 1.6rem; }
+.topnav { flex-wrap: nowrap; }
+.topnav select { flex: 0 1 12rem; width: auto; min-width: 0; text-overflow: ellipsis; border-radius: var(--pill); padding-left: 1.1rem; font-size: 0.9rem; cursor: pointer; }
+.topnav .btn { text-decoration: none; flex: none; white-space: nowrap; }
+.topnav select, .topnav .btn { height: 2.65rem; box-sizing: border-box; }
 
 /* ---------- warning strips ---------- */
 .warnstrip { margin-top: 1.25rem; background: var(--danger-wash); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: var(--radius); padding: 0.9rem 1.1rem; text-align: center; }
@@ -892,7 +893,6 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
         <span class="menu-theme-lbl" id="themeLbl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="half" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>Theme</span>
         <div class="mode-toggle theme-pick" id="themePick"><button type="button" class="mode-btn" data-mode="light" aria-pressed="false">Light</button><button type="button" class="mode-btn" data-mode="paper" aria-pressed="false">Paper</button><button type="button" class="mode-btn" data-mode="contrast" aria-pressed="false">High contrast</button><button type="button" class="mode-btn" data-mode="dark" aria-pressed="false">Dark</button><button type="button" class="mode-btn" data-mode="dim" aria-pressed="false">Dim</button><button type="button" class="mode-btn" data-mode="terminal" aria-pressed="false">Terminal</button></div>
       </div>
-      <a class="menu-item" href="#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span>Download</span></a>
       <a class="menu-item" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Back to top</span></a>
     </div>
   </div>
@@ -902,15 +902,19 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
     <h1><span class="op"><span class="key">Key</span><span class="path">Path</span></span><span class="sub">BIP39 Seed Phrase Generator</span></h1>
     <p class="lede">Generate or paste a seed phrase, split it into Shamir backup shares, follow it down the BIP32 tree, and see the Bitcoin addresses it controls, legacy through Taproot. Runs entirely in this <a href="#download">file</a>, in your browser.</p>
     <nav class="topnav" aria-label="Jump to a section">
-      <a href="#phrase-card">Phrase</a>
-      <a href="#shamir-card">Shamir backup</a>
-      <a href="#seed-card">Seed &amp; root key</a>
-      <a href="#derivation-card">Derivation</a>
-      <a href="#addresses-card">Addresses</a>
-      <a href="#multisig-card">Multisig</a>
-      <a href="#lab-card">Lab</a>
-      <a href="#about">Glossary</a>
-      <a href="#offline" class="tap">Security</a>
+      <select id="jumpTo" aria-label="Jump to a section">
+        <option value="" selected>Jump to…</option>
+        <option value="phrase-card">Phrase</option>
+        <option value="shamir-card">Shamir backup</option>
+        <option value="seed-card">Seed &amp; root key</option>
+        <option value="derivation-card">Derivation</option>
+        <option value="addresses-card">Addresses</option>
+        <option value="multisig-card">Multisig</option>
+        <option value="lab-card">Lab</option>
+        <option value="about">Glossary</option>
+        <option value="offline">Security</option>
+      </select>
+      <a class="btn" href="#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Download app</a>
     </nav>
   </header>
 
@@ -22394,6 +22398,11 @@ $('lang').addEventListener('change', () => {
 });
 document.querySelectorAll('#wordCount button').forEach((b) => b.addEventListener('click', () => { markWordCount(+b.dataset.n); S.words = +b.dataset.n; if (!entropyLenTouched && $('entropy').value.trim() && entropyFromString($('entropy').value).base.str === 'base 6 (dice)') setMnemonicFromEntropy(); }));
 function markWordCount(n) { document.querySelectorAll('#wordCount button').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.n === n ? 'true' : 'false')); }
+// the section picker under the title: go to the chosen section, then show the prompt again so the same one can be picked twice
+$('jumpTo').addEventListener('change', (e) => {
+  const id = e.target.value; e.target.value = '';
+  if (id) { location.hash = ''; location.hash = id; }
+});
 $('generateBtn').addEventListener('click', () => {
   newDecoys();
   const strength = S.words * 32 / 3;

@@ -138,10 +138,11 @@ h1 .op { color: var(--ink); display: block; font-size: clamp(2.8rem, 8.5vw, 4.2r
 h1 .op .key { color: var(--accent); } /* the accent sits on "Key" only */
 h1 .sub { display: block; font-family: var(--sans); font-size: 1.15rem; font-weight: 600; letter-spacing: 0.01em; color: var(--ink); margin-top: 0.55rem; }
 .lede { color: var(--ink-soft); font-size: 1.06rem; max-width: 54ch; margin: 0 auto; }
-.topnav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 1.6rem; }
-.topnav a { font-size: 0.85rem; text-decoration: none; color: var(--ink-soft); background: var(--panel); border: 1px solid var(--line); border-radius: var(--pill); padding: 0.4rem 0.95rem; transition: color .15s ease, border-color .15s ease; }
-.topnav a:hover { color: var(--accent-ink); border-color: var(--accent); }
-.topnav a.tap { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-wash); }
+.topnav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.6rem; margin-top: 1.6rem; }
+.topnav { flex-wrap: nowrap; }
+.topnav select { flex: 0 1 12rem; width: auto; min-width: 0; text-overflow: ellipsis; border-radius: var(--pill); padding-left: 1.1rem; font-size: 0.9rem; cursor: pointer; }
+.topnav .btn { text-decoration: none; flex: none; white-space: nowrap; }
+.topnav select, .topnav .btn { height: 2.65rem; box-sizing: border-box; }
 
 /* ---------- warning strips ---------- */
 .warnstrip { margin-top: 1.25rem; background: var(--danger-wash); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: var(--radius); padding: 0.9rem 1.1rem; text-align: center; }

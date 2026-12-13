@@ -18,7 +18,6 @@
         <span class="menu-theme-lbl" id="themeLbl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="half" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>Theme</span>
         <div class="mode-toggle theme-pick" id="themePick"><button type="button" class="mode-btn" data-mode="light" aria-pressed="false">Light</button><button type="button" class="mode-btn" data-mode="paper" aria-pressed="false">Paper</button><button type="button" class="mode-btn" data-mode="contrast" aria-pressed="false">High contrast</button><button type="button" class="mode-btn" data-mode="dark" aria-pressed="false">Dark</button><button type="button" class="mode-btn" data-mode="dim" aria-pressed="false">Dim</button><button type="button" class="mode-btn" data-mode="terminal" aria-pressed="false">Terminal</button></div>
       </div>
-      <a class="menu-item" href="#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span>Download</span></a>
       <a class="menu-item" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Back to top</span></a>
     </div>
   </div>
@@ -28,15 +27,19 @@
     <h1><span class="op"><span class="key">Key</span><span class="path">Path</span></span><span class="sub">BIP39 Seed Phrase Generator</span></h1>
     <p class="lede">Generate or paste a seed phrase, split it into Shamir backup shares, follow it down the BIP32 tree, and see the Bitcoin addresses it controls, legacy through Taproot. Runs entirely in this <a href="#download">file</a>, in your browser.</p>
     <nav class="topnav" aria-label="Jump to a section">
-      <a href="#phrase-card">Phrase</a>
-      <a href="#shamir-card">Shamir backup</a>
-      <a href="#seed-card">Seed &amp; root key</a>
-      <a href="#derivation-card">Derivation</a>
-      <a href="#addresses-card">Addresses</a>
-      <a href="#multisig-card">Multisig</a>
-      <a href="#lab-card">Lab</a>
-      <a href="#about">Glossary</a>
-      <a href="#offline" class="tap">Security</a>
+      <select id="jumpTo" aria-label="Jump to a section">
+        <option value="" selected>Jump to…</option>
+        <option value="phrase-card">Phrase</option>
+        <option value="shamir-card">Shamir backup</option>
+        <option value="seed-card">Seed &amp; root key</option>
+        <option value="derivation-card">Derivation</option>
+        <option value="addresses-card">Addresses</option>
+        <option value="multisig-card">Multisig</option>
+        <option value="lab-card">Lab</option>
+        <option value="about">Glossary</option>
+        <option value="offline">Security</option>
+      </select>
+      <a class="btn" href="#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Download app</a>
     </nav>
   </header>
 

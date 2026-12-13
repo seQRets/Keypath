@@ -377,6 +377,11 @@ $('lang').addEventListener('change', () => {
 });
 document.querySelectorAll('#wordCount button').forEach((b) => b.addEventListener('click', () => { markWordCount(+b.dataset.n); S.words = +b.dataset.n; if (!entropyLenTouched && $('entropy').value.trim() && entropyFromString($('entropy').value).base.str === 'base 6 (dice)') setMnemonicFromEntropy(); }));
 function markWordCount(n) { document.querySelectorAll('#wordCount button').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.n === n ? 'true' : 'false')); }
+// the section picker under the title: go to the chosen section, then show the prompt again so the same one can be picked twice
+$('jumpTo').addEventListener('change', (e) => {
+  const id = e.target.value; e.target.value = '';
+  if (id) { location.hash = ''; location.hash = id; }
+});
 $('generateBtn').addEventListener('click', () => {
   newDecoys();
   const strength = S.words * 32 / 3;
