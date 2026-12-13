@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.20.5 — 2026-12-13
+
+- The row of section buttons under the title is now a Jump to dropdown, with a Download app button beside it that goes to the Download section, where the file and its hash are. Both fit on one line on a phone.
+- The Download item is no longer in the menu.
+
 ## v2.20.4 — 2026-12-13
 
 - In the Paper theme, narrow windows and phones now get two pencil doodles beside the logo, the tally marks and the coin, which scroll with the page. From 1100 px wide the margin doodles take over as before.
