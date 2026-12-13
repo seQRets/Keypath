@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.20.2 — 2026-12-13
+
+- Hidden secrets are no longer blurred. A blur keeps each word's length and outline, and with only 2,048 possible words that is enough to guess a phrase from a screenshot. The real text now turns invisible and a ready-blurred decoy shows in its place; the Seed QR code is hidden the same way.
+- A multisig setup file can no longer list one key twice in disguise. Keys are compared by their public key, so a relabelled copy or one with a different chain code is caught, where before one party could hold two of three keys unnoticed.
+- The page stays blank inside another site's frame, so it cannot be overlaid or clicked through, and it asks the browser not to translate it, because translating sends the page's text away.
+- Cmd/Ctrl+S saves the page only after Clear all: a saved page holds every word, seed and key on screen. Printing the page leaves secrets and share words blank.
+- Download CSV and Copy CSV leave out private keys unless Include private keys is ticked.
+- The content is narrower on smaller screens: 1280 px on a 2560-wide screen, about 1100 on 1920 and 980 on laptops.
+- Smaller fixes: a setup file that changes the script type re-derives the seeds for it; pasting the same xprv again after Clear hides it again; a seed phrase pasted into the xpub box is hidden; a mistyped Shamir share word is no longer repeated in the error; shares with an iteration exponent above 8, which would freeze the page for minutes, are refused.
+- Releases are immutable and carry a signed build attestation: check a download with `gh attestation verify keypath.html --repo seQRets/Keypath`.
+
 ## v2.20.1 — 2026-12-07
 
 - Release notes now open with the SHA-256 of keypath.html in a box whose copy button gives just the hash. The Assets list copies it with a "sha256:" prefix, which hash checkers reject. The changelog for the version follows, and a release without a changelog entry is refused.
