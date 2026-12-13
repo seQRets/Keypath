@@ -311,6 +311,7 @@ h3.sec .p { font-family: var(--mono); font-weight: 500; text-transform: none; le
 
 /* ---------- address table ---------- */
 .toolbar { display: flex; flex-wrap: wrap; gap: 0.7rem 1.1rem; align-items: center; margin-bottom: 1rem; }
+.csv-tools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; } /* the private-key switch stays beside the buttons it applies to */
 .toolbar .spacer { flex: 1; }
 .cols { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; }
 .chip { font-family: var(--sans); font-size: 0.78rem; font-weight: 500; padding: 0.3rem 0.8rem; border-radius: var(--pill); background: transparent; color: var(--ink-soft); cursor: pointer; transition: all .15s ease; }

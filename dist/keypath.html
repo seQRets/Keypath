@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta name="google" content="notranslate">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SeY/HGKEqm3tAdy8KYKCHCRrhL3lVgQ2Vvhm30lQqus=' 'sha256-ZOekaMTzB/tm1bHNaOn29LrGJ6fit+0XD+N8tuazAHA=' 'sha256-t5ivCdVCCeASZXlYJSxASaB1aMj6rE7UwQ5vy30n1dk='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SeY/HGKEqm3tAdy8KYKCHCRrhL3lVgQ2Vvhm30lQqus=' 'sha256-ZOekaMTzB/tm1bHNaOn29LrGJ6fit+0XD+N8tuazAHA=' 'sha256-5Aj5hwNr0M2hLkP5NiGJUaNJmPCGLNQvsiuzSw4viMs='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <script>if(window.top===window.self)document.documentElement.classList.add("top");try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var lt=t==="light"||t==="paper"||t==="contrast";var dk=t==="dark"||t==="dim"||t==="terminal"||(!lt&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");if(t==="dim"||t==="terminal"||t==="paper"||t==="contrast")document.documentElement.setAttribute("data-tone",t);</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbbf24'/><stop offset='.55' stop-color='%23f97316'/><stop offset='1' stop-color='%23ef4444'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(%23g)'/><g fill='none' stroke='%23fff' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'><circle cx='190' cy='256' r='74'/><path d='M264 256h176M382 256v62M440 256v50'/></g></svg>">
 <style>
@@ -325,6 +325,7 @@ h3.sec .p { font-family: var(--mono); font-weight: 500; text-transform: none; le
 
 /* ---------- address table ---------- */
 .toolbar { display: flex; flex-wrap: wrap; gap: 0.7rem 1.1rem; align-items: center; margin-bottom: 1rem; }
+.csv-tools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; } /* the private-key switch stays beside the buttons it applies to */
 .toolbar .spacer { flex: 1; }
 .cols { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; }
 .chip { font-family: var(--sans); font-size: 0.78rem; font-weight: 500; padding: 0.3rem 0.8rem; border-radius: var(--pill); background: transparent; color: var(--ink-soft); cursor: pointer; transition: all .15s ease; }
@@ -1183,8 +1184,9 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
         </div>
         <label class="check"><input type="checkbox" id="hardened"> Hardened addresses<button type="button" class="tip" data-tip="hardened" aria-label="What does this mean?">?</button></label>
         <span class="spacer"></span>
+        <span class="csv-tools"><label class="check"><input type="checkbox" id="csvPriv"> Include private keys<button type="button" class="tip" data-tip="csvpriv" aria-label="What does this mean?">?</button></label>
         <button type="button" class="btn small" id="csvBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Download CSV</button>
-        <button type="button" class="btn small" id="csvCopyBtn">Copy CSV</button>
+        <button type="button" class="btn small" id="csvCopyBtn">Copy CSV</button></span>
       </div>
       <div class="tablewrap" id="tableWrap">
         <table>
@@ -21971,7 +21973,8 @@ window.KEYPATH_GLOSSARY = {
   hardened: { t: 'Hardened addresses', d: 'Derives each address with the "hardened" method, marked by an apostrophe. Rarely used for addresses; some very old software did this. Leave it off to match normal wallets.' },
   startindex: { t: 'Start index', d: 'Which address number to begin the table at. Set it to 20 to see the next page after the first twenty.' },
   rows: { t: 'Rows', d: 'How many addresses to list at once. Larger numbers take a moment to calculate.' },
-  csv: { t: 'CSV', d: 'A plain text spreadsheet file that opens in Excel or Numbers. It contains the columns switched on above the table. With Private key on, it holds private keys, so treat the file as a secret.' },
+  csv: { t: 'CSV', d: 'A plain text spreadsheet file that opens in Excel or Numbers. It contains the columns switched on above the table, except the private keys, which go in only when Include private keys is ticked.' },
+  csvpriv: { t: 'Include private keys', d: 'Off unless you tick it, so a downloaded or copied CSV holds only paths, addresses and public keys. Tick it only when the private keys must be in the file: anyone who gets that file can spend from every address in it.' },
   crack: { t: 'Time to crack', d: 'A rough estimate of how long a well-equipped attacker who knows your method would need to try every possibility, assuming ten billion guesses per second. "Centuries" is the goal.' },
   events: { t: 'Event count', d: 'How many dice rolls, coin flips, cards or digits were read from what you typed.' },
   etype: { t: 'Detected entropy type', d: 'What the tool decided your input is: dice, coin flips, cards, hexadecimal and so on. Choose it by hand above if it guessed wrong.' },
@@ -22595,7 +22598,9 @@ $('addrBody').addEventListener('click', async (e) => {
   const isSecret = !!s.closest('.secret'); if (await copyText(s.dataset.c, isSecret)) toast(isSecret ? `Copied · ${CLIP_NOTE}` : 'Copied');
 });
 const CSV_COLS = [['path', 'path'], ['addr', 'address'], ['pub', 'public key'], ['priv', 'private key (WIF)']];
-const csvCols = () => CSV_COLS.filter(([c]) => !$('tableWrap').classList.contains('hidecol-' + c));
+// private keys go into a CSV only when Include private keys is ticked; otherwise the file holds paths, addresses and public keys
+const csvCols = () => CSV_COLS.filter(([c]) => !$('tableWrap').classList.contains('hidecol-' + c) && (c !== 'priv' || $('csvPriv').checked));
+const csvLeftOut = () => !$('csvPriv').checked && !$('tableWrap').classList.contains('hidecol-priv') && S.rows.some((r) => r.priv);
 // true when the file would hold private keys: the column is on and at least one row has one
 const csvHasPriv = () => csvCols().some(([c]) => c === 'priv') && S.rows.some((r) => r.priv);
 function csv() {
@@ -22606,12 +22611,12 @@ $('csvBtn').addEventListener('click', () => {
   if (!S.rows.length) return toast('No rows yet');
   if (!csvCols().length) return toast('Switch on at least one column');
   saveBlob(new Blob([csv()], { type: 'text/csv' }), `keypath-${S.tab}-${S.net}.csv`);
-  toast(csvHasPriv() ? 'CSV saved; the file holds private keys' : 'CSV saved');
+  toast(csvHasPriv() ? 'CSV saved; the file holds private keys' : csvLeftOut() ? 'CSV saved without the private keys' : 'CSV saved');
 });
 $('csvCopyBtn').addEventListener('click', async () => {
   if (!S.rows.length) return toast('No rows yet');
   if (!csvCols().length) return toast('Switch on at least one column');
-  const secret = csvHasPriv(); if (await copyText(csv(), secret)) toast(secret ? `CSV copied · ${CLIP_NOTE}` : 'CSV copied');
+  const secret = csvHasPriv(); if (await copyText(csv(), secret)) toast(secret ? `CSV copied · ${CLIP_NOTE}` : csvLeftOut() ? 'CSV copied without the private keys' : 'CSV copied');
 });
 
 /* ---------------- BIP85: child phrases ---------------- */
@@ -23239,7 +23244,7 @@ function clearSecrets() {
   for (const id of ['phrase', 'passphrase', 'entropy', 'shPass', 'shInput', 'shPassR']) $(id).value = '';
   msReset(); msUpdate();
   $('rootOut').textContent = ''; S.rootFromKey = false; S.seed = null; S.root = null; S.shRecovered = null; shLastPhrase = null;
-  lastPastedKey = ''; lastValidPhrase = ''; // so the same key or phrase pasted again blurs again, and no copy stays in memory
+  lastPastedKey = ''; lastValidPhrase = ''; $('csvPriv').checked = false; // so the same key or phrase pasted again blurs again, and no copy stays in memory
   onPhraseInput(false); shamirClear(); shamirRecover();
   qrClose();
 }

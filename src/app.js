@@ -595,7 +595,9 @@ $('addrBody').addEventListener('click', async (e) => {
   const isSecret = !!s.closest('.secret'); if (await copyText(s.dataset.c, isSecret)) toast(isSecret ? `Copied · ${CLIP_NOTE}` : 'Copied');
 });
 const CSV_COLS = [['path', 'path'], ['addr', 'address'], ['pub', 'public key'], ['priv', 'private key (WIF)']];
-const csvCols = () => CSV_COLS.filter(([c]) => !$('tableWrap').classList.contains('hidecol-' + c));
+// private keys go into a CSV only when Include private keys is ticked; otherwise the file holds paths, addresses and public keys
+const csvCols = () => CSV_COLS.filter(([c]) => !$('tableWrap').classList.contains('hidecol-' + c) && (c !== 'priv' || $('csvPriv').checked));
+const csvLeftOut = () => !$('csvPriv').checked && !$('tableWrap').classList.contains('hidecol-priv') && S.rows.some((r) => r.priv);
 // true when the file would hold private keys: the column is on and at least one row has one
 const csvHasPriv = () => csvCols().some(([c]) => c === 'priv') && S.rows.some((r) => r.priv);
 function csv() {
@@ -606,12 +608,12 @@ $('csvBtn').addEventListener('click', () => {
   if (!S.rows.length) return toast('No rows yet');
   if (!csvCols().length) return toast('Switch on at least one column');
   saveBlob(new Blob([csv()], { type: 'text/csv' }), `keypath-${S.tab}-${S.net}.csv`);
-  toast(csvHasPriv() ? 'CSV saved; the file holds private keys' : 'CSV saved');
+  toast(csvHasPriv() ? 'CSV saved; the file holds private keys' : csvLeftOut() ? 'CSV saved without the private keys' : 'CSV saved');
 });
 $('csvCopyBtn').addEventListener('click', async () => {
   if (!S.rows.length) return toast('No rows yet');
   if (!csvCols().length) return toast('Switch on at least one column');
-  const secret = csvHasPriv(); if (await copyText(csv(), secret)) toast(secret ? `CSV copied · ${CLIP_NOTE}` : 'CSV copied');
+  const secret = csvHasPriv(); if (await copyText(csv(), secret)) toast(secret ? `CSV copied · ${CLIP_NOTE}` : csvLeftOut() ? 'CSV copied without the private keys' : 'CSV copied');
 });
 
 /* ---------------- BIP85: child phrases ---------------- */
@@ -1239,7 +1241,7 @@ function clearSecrets() {
   for (const id of ['phrase', 'passphrase', 'entropy', 'shPass', 'shInput', 'shPassR']) $(id).value = '';
   msReset(); msUpdate();
   $('rootOut').textContent = ''; S.rootFromKey = false; S.seed = null; S.root = null; S.shRecovered = null; shLastPhrase = null;
-  lastPastedKey = ''; lastValidPhrase = ''; // so the same key or phrase pasted again blurs again, and no copy stays in memory
+  lastPastedKey = ''; lastValidPhrase = ''; $('csvPriv').checked = false; // so the same key or phrase pasted again blurs again, and no copy stays in memory
   onPhraseInput(false); shamirClear(); shamirRecover();
   qrClose();
 }
