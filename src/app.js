@@ -155,7 +155,7 @@ function menuOpen(open) { $('menuBtn').setAttribute('aria-expanded', open); $('m
 $('menuBtn').addEventListener('click', () => menuOpen($('menuPanel').hidden));
 document.addEventListener('click', (e) => { if (!$('menuPanel').hidden && !e.target.closest('#menuWrap')) menuOpen(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('menuPanel').hidden) menuOpen(false); });
-// Saving the page writes every phrase word, seed and key on screen into the saved file (the blur does not change that), so
+// Saving the page writes every phrase word, seed and key on screen into the saved file (hiding them does not change that), so
 // Cmd/Ctrl+S only goes ahead once Clear all has emptied the page. The browser's File menu cannot be stopped; Your part says so.
 function pageHoldsData() {
   return ['phrase', 'passphrase', 'entropy', 'shPass', 'shInput', 'shPassR', 'msKeys'].some((id) => $(id).value.trim() !== '')
