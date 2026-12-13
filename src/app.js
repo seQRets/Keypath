@@ -19,8 +19,8 @@ const TABS = {
   bip84: { purpose: 84, script: 'p2wpkh', help: 'Native SegWit (P2WPKH) addresses start with bc1q (tb1q on testnet); most wallets default to it, with lower fees than legacy.' },
   bip86: { purpose: 86, script: 'p2tr', help: 'Single-key Taproot (P2TR) addresses start with bc1p (tb1p on testnet) and are the cheapest, most private single-signature type. Bitcoin Core 22 and later, Sparrow, Ledger and Trezor support it.' },
   bip48: { purpose: 48, script: 'multisig', help: 'The seed\'s xpub for a multisig wallet: hand the line below to whoever sets up the wallet, or build it in the Multisig card.' },
-  master: { purpose: null, script: null, help: 'The key at the top of the key tree. Some services, like BitGo, ask for its xpub when you supply your own backup key. Share it only for a seed used for nothing else.' },
-  custom: { purpose: null, script: null, help: 'Any BIP32 path with any script type, covering the original tool\'s BIP32 and BIP141 tabs.' },
+  master: { help: 'The key at the top of the key tree. Some services, like BitGo, ask for its xpub when you supply your own backup key. Share it only for a seed used for nothing else.' },
+  custom: { help: 'Any BIP32 path with any script type, covering the original tool\'s BIP32 and BIP141 tabs.' },
 };
 
 /* ---------------- state ---------------- */
@@ -37,7 +37,11 @@ const net = () => NETS[S.net];
 
 /* ---------------- small utils ---------------- */
 let toastTimer;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1400); }
+// Save a blob under a file name through a temporary link.
+function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+// A copy button says "copied" for a moment.
+function flashCopied(b) { b.classList.add('done'); b.textContent = 'copied'; setTimeout(() => { b.classList.remove('done'); b.textContent = 'copy'; }, 1100); }
+function toast(msg, ms = 1400) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
 let clipTimer = null, clipPending = null; // clipPending: { text, due } while a copied secret still has to be cleared
 // Secrets are cleared from the clipboard after 60 s, the way password managers do.
 // The clipboard is read back only where reading is already allowed, so the clear never raises a permission prompt;
@@ -102,7 +106,6 @@ function detectLang(words) {
   return null;
 }
 
-/* ---------------- chrome ---------------- */
 /* ---------------- top-right menu ---------------- */
 /* theme: until one is picked, the page follows the computer's light or dark setting live, and the picker lights Light or Dark
    to match; picking any theme in the menu saves it.
@@ -152,6 +155,17 @@ function menuOpen(open) { $('menuBtn').setAttribute('aria-expanded', open); $('m
 $('menuBtn').addEventListener('click', () => menuOpen($('menuPanel').hidden));
 document.addEventListener('click', (e) => { if (!$('menuPanel').hidden && !e.target.closest('#menuWrap')) menuOpen(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('menuPanel').hidden) menuOpen(false); });
+// Saving the page writes every phrase word, seed and key on screen into the saved file (the blur does not change that), so
+// Cmd/Ctrl+S only goes ahead once Clear all has emptied the page. The browser's File menu cannot be stopped; Your part says so.
+function pageHoldsData() {
+  return ['phrase', 'passphrase', 'entropy', 'shPass', 'shInput', 'shPassR', 'msKeys'].some((id) => $(id).value.trim() !== '')
+    || $('rootOut').textContent.trim() !== '' || $('msGen').childElementCount > 0
+    || [...$('msRs').querySelectorAll('input, textarea')].some((el) => el.value.trim() !== '');
+}
+document.addEventListener('keydown', (e) => {
+  if (!((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 's') || !pageHoldsData()) return;
+  e.preventDefault(); toast('Click Clear all before saving the page: saving now would write the keys on screen into the file.', 4500);
+}, true);
 $('menuPanel').querySelectorAll('a').forEach((a) => a.addEventListener('click', () => menuOpen(false)));
 $('fpValue').addEventListener('click', async () => { if (S.root && (await copyText(fpHex(S.root)))) toast('Fingerprint copied'); });
 $('phraseFpVal').addEventListener('click', async () => { if (S.root && (await copyText(fpHex(S.root)))) toast('Fingerprint copied'); });
@@ -167,7 +181,7 @@ document.addEventListener('click', async (e) => {
   const btn = e.target.closest('.copy[data-copy]'); if (!btn) return; // share and seed cards carry their own copy handler
   const el = $(btn.dataset.copy); const v = el.dataset.value || '';
   if (!v) return toast('Nothing to copy');
-  if (await copyText(v, el.classList.contains('secret'))) { btn.classList.add('done'); btn.textContent = 'copied'; setTimeout(() => { btn.classList.remove('done'); btn.textContent = 'copy'; }, 1100); if (el.classList.contains('secret')) toast(`Copied · ${CLIP_NOTE}`); }
+  if (await copyText(v, el.classList.contains('secret'))) { flashCopied(btn); if (el.classList.contains('secret')) toast(`Copied · ${CLIP_NOTE}`); }
 });
 if (!(window.crypto && crypto.getRandomValues)) { $('rngWarn').classList.remove('hidden'); $('generateBtn').disabled = true; }
 
@@ -591,9 +605,7 @@ function csv() {
 $('csvBtn').addEventListener('click', () => {
   if (!S.rows.length) return toast('No rows yet');
   if (!csvCols().length) return toast('Switch on at least one column');
-  const blob = new Blob([csv()], { type: 'text/csv' }); const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `keypath-${S.tab}-${S.net}.csv`; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  saveBlob(new Blob([csv()], { type: 'text/csv' }), `keypath-${S.tab}-${S.net}.csv`);
   toast(csvHasPriv() ? 'CSV saved; the file holds private keys' : 'CSV saved');
 });
 $('csvCopyBtn').addEventListener('click', async () => {
@@ -630,7 +642,7 @@ function shamirInit() {
   $('shInput').addEventListener('input', debounce(shamirRecover, 250));
   $('shPassR').addEventListener('input', debounce(shamirRecover, 250));
   $('shUse').addEventListener('click', () => { if (!S.shRecovered) return; $('phrase').value = S.shRecovered.phrase; onPhraseInput(false); setHidden(true); $('phrase-card').scrollIntoView({ behavior: 'smooth' }); toast('Phrase loaded'); });
-  document.addEventListener('click', async (e) => { const b = e.target.closest('.share .copy'); if (!b) return; if (await copyText(b.dataset.text, true)) { b.classList.add('done'); b.textContent = 'copied'; setTimeout(() => { b.classList.remove('done'); b.textContent = 'copy'; }, 1100); } });
+  document.addEventListener('click', async (e) => { const b = e.target.closest('.share .copy'); if (!b) return; if (await copyText(b.dataset.text, true)) flashCopied(b); });
   shamirPhraseChanged();
 }
 function shamirMode(m) {
@@ -703,13 +715,13 @@ let qrShareData = null; // for 'share': { text, id, n }
 function qrOpen(mode, opts = {}) {
   qrMode = mode;
   $('qrTitle').textContent = opts.title || (mode === 'seed' ? 'Seed QR' : 'Entropy QR'); $('qrNote').innerHTML = QR_NOTES[mode]; $('qrFormats').classList.toggle('hidden', mode !== 'seed' && mode !== 'msseed');
-  // only the main phrase's SeedQR can be saved or printed; public codes open in the clear and need no Reveal
+  // public codes open in the clear and need no Reveal
   const secret = opts.secret !== false;
   // seeds (the main phrase, each multisig seed) and Shamir shares can be saved and printed; the multisig descriptor prints as a wallet-configuration card
   const seedish = mode === 'seed' || mode === 'msseed' || mode === 'share', config = mode === 'text' && qrTextData.source === 'msDesc' && !!msLast;
   $('qrPng').classList.toggle('hidden', !seedish); $('qrPrint').classList.toggle('hidden', !seedish && !config);
   $('qrEye').classList.toggle('hidden', !secret); $('qrActions').classList.toggle('hidden', !secret && !config); $('qrPrintChoice').classList.add('hidden');
-  if (mode === 'seed') seedQrRender(); else if (mode === 'msseed') msSeedQrRender(); else if (mode === 'share') shareQrRender(); else if (mode === 'text') textQrRender(); else entropyQrRender();
+  if (mode === 'seed') seedQrRender(); else if (mode === 'msseed') msSeedQrRender(); else if (mode === 'share') shareQrRender(); else plainQrRender(mode === 'text' ? qrTextData.text : $('entropy').value.trim());
   qrCover(secret);
   $('qrModal').hidden = false; $('qrModal').querySelector('[data-close]:not(.modal-backdrop)').focus();
 }
@@ -724,8 +736,8 @@ function qrSvg(text, opts) {
   const o = { ecc: 'low', border: 1, ...opts }, svg = encodeQR(text, 'svg', o);
   return { svg, modules: +/viewBox="0 0 (\d+) /.exec(svg)[1] - 2 * o.border };
 }
-function entropyQrRender() {
-  const text = $('entropy').value.trim();
+// Plain text as a QR code: the entropy, an xpub, a descriptor or the wallet configuration.
+function plainQrRender(text) {
   const q = qrSvg(text, {});
   $('qrWrap').innerHTML = q.svg;
   $('qrFoot').textContent = `${text.length} characters as text · ${q.modules}×${q.modules}`;
@@ -746,12 +758,6 @@ function shareQrRender() {
   $('qrWrap').innerHTML = q.svg;
   $('qrFoot').textContent = `${qrShareData.text.split(' ').length} words as text · ${q.modules}×${q.modules}`;
   $('qrFp').innerHTML = `Share set<b>[${esc(String(qrShareData.id))}]</b>`;
-}
-function textQrRender() {
-  const q = qrSvg(qrTextData.text, {});
-  $('qrWrap').innerHTML = q.svg;
-  $('qrFoot').textContent = `${qrTextData.text.length} characters as text · ${q.modules}×${q.modules}`;
-  $('qrFp').innerHTML = '';
 }
 // any element with data-qr shows the named box's public value as a QR code
 document.addEventListener('click', (e) => {
@@ -775,7 +781,7 @@ document.addEventListener('click', (e) => {
   if (!share.querySelector('.copy').dataset.text) return toast('Enter a valid seed first');
   const words = splitWords(share.querySelector('.copy').dataset.text), wl = wordlists[detectLang(words) || 'english'].words;
   if (!seedQrSupported(wl)) return toast('SeedQR supports English seeds only');
-  qrSeedData = { words, wl, fp: b.dataset.fp, pass: b.dataset.pass === '1', label: share.querySelector('h4').firstChild.textContent };
+  qrSeedData = { words, wl, fp: b.dataset.fp, pass: b.dataset.pass === '1' };
   qrOpen('msseed', { title: `${share.querySelector('h4').firstChild.textContent} · SeedQR` });
 });
 $('seedQrBtn').addEventListener('click', seedQrOpen);
@@ -792,9 +798,9 @@ $('phraseCopy').addEventListener('click', async () => {
 $('qrEye').addEventListener('click', () => qrCover(!document.querySelector('.qr-stage').classList.contains('covered')));
 $('qrStd').addEventListener('click', () => { qrFormat = 'standard'; qrMode === 'msseed' ? msSeedQrRender() : seedQrRender(); });
 $('qrCompact').addEventListener('click', () => { qrFormat = 'compact'; qrMode === 'msseed' ? msSeedQrRender() : seedQrRender(); });
-// The open seed's SeedQR as a PNG: black modules on white, a four-module quiet zone, sixteen pixels a module.
 // The words and wordlist of the seed whose SeedQR is open: the main phrase, or one multisig seed.
 function qrSeedWords() { return qrMode === 'msseed' ? { words: qrSeedData.words, wl: qrSeedData.wl } : { words: S.phraseWords, wl: wordlists[S.lang].words }; }
+// The open seed's or share's code as a PNG: black modules on white, a four-module quiet zone, sixteen pixels a module.
 $('qrPng').addEventListener('click', () => {
   if (!(qrMode === 'seed' && S.phraseValid) && qrMode !== 'msseed' && qrMode !== 'share') return;
   const share = qrMode === 'share', { words, wl } = share ? {} : qrSeedWords(), payload = share ? [qrShareData.text, {}] : seedQrPayload(words, wl, qrFormat);
@@ -805,8 +811,7 @@ $('qrPng').addEventListener('click', () => {
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
   m.forEach((row, y) => row.forEach((on, x) => { if (on) g.fillRect(x * px, y * px, px, px); }));
   c.toBlob((blob) => {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = share ? `keypath-share-${qrShareData.id}-${qrShareData.n}.png` : `keypath-seedqr-${qrFormat}-${wordsFp(words, wl)}.png`; // named by set or fingerprint, never by wallet, seed number or count
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    saveBlob(blob, share ? `keypath-share-${qrShareData.id}-${qrShareData.n}.png` : `keypath-seedqr-${qrFormat}-${wordsFp(words, wl)}.png`); // named by set or fingerprint, never by wallet, seed number or count
     toast(share ? 'Share QR saved as a PNG; the image holds the whole share' : qrMode === 'msseed' ? 'SeedQR saved as a PNG; the image holds the whole seed' : 'SeedQR saved as a PNG; the image holds the whole phrase');
   }, 'image/png');
 });
@@ -908,7 +913,7 @@ function msSeedCosigners(script, account) {
     const key = [phrase, pass, script, account, S.net].join('\n'), hit = msRsCache.get(card);
     const c = hit && hit.key === key ? hit.c : multisig.cosignerFromNode(HDKey.fromMasterSeed(bip39.mnemonicToSeedSync(phrase, pass), { private: netc.xprv, public: netc.xpub }), [48 + H, netc.coin + H, account + H, multisig.SCRIPT_INDEX[script] + H]);
     msRsCache.set(card, { key, c });
-    cosigners.push({ ...c, net: S.net, source: `seed ${i + 1}` });
+    cosigners.push({ ...c, net: S.net });
     small.textContent = `fingerprint ${c.fp}${pass ? ' · with passphrase' : ''}`;
     copy.dataset.text = phrase; qr.dataset.fp = c.fp; qr.dataset.pass = pass ? '1' : '';
   });
@@ -927,7 +932,6 @@ function msRsAdd(words = '', focus = true) {
 function msRsRenumber() { $('msRs').querySelectorAll('.share h4').forEach((h, i) => { h.firstChild.textContent = `Seed ${i + 1}`; }); }
 function msRsCover(on) { for (const s of $('msRs').querySelectorAll('.share')) shareCover(s, on); shareEyeSync('msRs', 'msRsEye', 'seeds'); }
 function msRsClear() { $('msRs').innerHTML = ''; if (msModeV === 'restore') msRsAdd('', false); }
-// Two exclusive panels: build (paste xpubs, new or existing wallet) and gen (generate every seed here).
 // Everything in the card back to its empty state: keys, seeds, name, address check, policy.
 function msReset() {
   $('msKeys').value = ''; $('msKeys').classList.remove('secret'); msKeysPrivate = false; msAddrKey = ''; $('msAddrBody').innerHTML = ''; $('msAccount').value = '0'; msGenCover(false); $('msGen').innerHTML = ''; $('msGenEye').classList.add('hidden'); msRsClear();
@@ -977,9 +981,7 @@ function msInit() {
   });
   $('msDownload').addEventListener('click', () => {
     if (!msLast) return;
-    const blob = new Blob([msLast.config], { type: 'text/plain' }); const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `${msLast.name.replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase() || 'multisig'}.txt`; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    saveBlob(new Blob([msLast.config], { type: 'text/plain' }), `${msLast.name.replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase() || 'multisig'}.txt`);
   });
   $('msAddrBody').addEventListener('click', async (e) => { const sp = e.target.closest('span[data-c]'); if (sp && (await copyText(sp.dataset.c))) toast('Copied'); });
   $('network').addEventListener('change', msUpdate);
@@ -990,7 +992,7 @@ function msInit() {
   for (const id of ['msClearBtn', 'msClearBtn2']) $(id).addEventListener('click', () => { msReset(); msUpdate(); toast('Multisig wallet cleared'); });
   $('msGenEye').addEventListener('click', () => msGenCover(!$('msGen').classList.contains('covered')));
   $('msGenCount').addEventListener('change', () => { if (+$('msThreshold').value > +$('msGenCount').value) $('msThreshold').value = $('msGenCount').value; msUpdate(); });
-  document.addEventListener('click', async (e) => { const b = e.target.closest('#msGen .copy, #msRs .copy'); if (!b) return; if (!b.dataset.text) return toast('Enter a valid seed first'); if (await copyText(b.dataset.text, true)) { b.classList.add('done'); b.textContent = 'copied'; setTimeout(() => { b.classList.remove('done'); b.textContent = 'copy'; }, 1100); } });
+  document.addEventListener('click', async (e) => { const b = e.target.closest('#msGen .copy, #msRs .copy'); if (!b) return; if (!b.dataset.text) return toast('Enter a valid seed first'); if (await copyText(b.dataset.text, true)) flashCopied(b); });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#msGen .reveal, #msRs .reveal, #shShares .reveal'); if (!b) return;
     const s = b.closest('.share'); shareCover(s, !s.classList.contains('covered'));
@@ -1031,7 +1033,7 @@ function msGenerate(demo) {
   $('msThreshold').value = String(t);
   $('msName').value = `KeyPath ${demo ? 'demo ' : ''}${t}-of-${n}`;
   $('msKeys').value = cosigners.map((c) => c.line).join('\n'); msDemoKeys = demo ? $('msKeys').value : null;
-  $('msGen').innerHTML = `<div class="share-list">${cosigners.map((c, i) => `<div class="share"><button class="copy" type="button" data-text="${esc(c.phrase)}">copy</button><button class="reveal" type="button" aria-pressed="true">reveal</button><button class="qr" type="button" data-fp="${esc(c.fp)}" aria-label="Show this seed as a QR code"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v2M17 20h4M14 20h1"/></svg></button><h4>Seed ${i + 1} of ${n}<small>fingerprint ${esc(c.fp)}</small></h4><ol>${c.phrase.split(' ').map((w, j) => `<li><i>${j + 1}</i><b>${esc(w)}</b></li>`).join('')}</ol><label class="share-pass"><input type="text" data-seed="${i}" placeholder="Optional passphrase" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false"></label></div>`).join('')}</div>`;
+  $('msGen').innerHTML = `<div class="share-list">${cosigners.map((c, i) => `<div class="share"><button class="copy" type="button" data-text="${esc(c.phrase)}">copy</button><button class="reveal" type="button" aria-pressed="true">reveal</button><button class="qr" type="button" data-fp="${esc(c.fp)}" aria-label="Show this seed as a QR code">${QR_ICON}</button><h4>Seed ${i + 1} of ${n}<small>fingerprint ${esc(c.fp)}</small></h4><ol>${c.phrase.split(' ').map((w, j) => `<li><i>${j + 1}</i><b>${esc(w)}</b></li>`).join('')}</ol><label class="share-pass"><input type="text" data-seed="${i}" placeholder="Optional passphrase" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false"></label></div>`).join('')}</div>`;
   msGenCover(!demo); $('msGenEye').classList.remove('hidden');
   msUpdate();
   // new real seeds hide the whole page; the demo seeds are public, so only this card opens and nothing else private is uncovered
@@ -1092,20 +1094,21 @@ function msUpdate() {
     setMeter('msStatus', note(msg)); return;
   }
   const parsed = multisig.parseCosigners(text, VERSION_TABLE);
-  // a private key pasted here blurs with the card like any secret (and the wallet is refused until it is replaced by its xpub)
-  const hasPrivate = PRIVATE_KEY_RE.test(text);
+  // a private key or a seed phrase pasted here blurs with the card like any secret (and the wallet is refused until it is replaced by its xpub)
+  const hasPrivate = PRIVATE_KEY_RE.test(text) || text.split('\n').some((l) => { const w = l.trim().split(/\s+/u); return w.length >= 12 && w.every((x) => /^\p{L}+$/u.test(x)); });
   $('msKeys').classList.toggle('secret', hasPrivate);
   if (hasPrivate && !msKeysPrivate) setCardHidden('multisig-card', true);
   msKeysPrivate = hasPrivate;
   // a seed and its own xpub both entered count once
-  const seedKeys = new Set(fromSeeds.cosigners.map((c) => serExt(c.node, 0, false)));
-  const dup = parsed.cosigners.filter((c) => seedKeys.has(serExt(c.node, 0, false))).length;
-  parsed.cosigners = [...fromSeeds.cosigners, ...parsed.cosigners.filter((c) => !seedKeys.has(serExt(c.node, 0, false)))];
+  const seedKeys = new Set(fromSeeds.cosigners.map((c) => multisig.keyId(c.node)));
+  const dup = parsed.cosigners.filter((c) => seedKeys.has(multisig.keyId(c.node))).length;
+  parsed.cosigners = [...fromSeeds.cosigners, ...parsed.cosigners.filter((c) => !seedKeys.has(multisig.keyId(c.node)))];
   parsed.errors = [...fromSeeds.errors, ...parsed.errors];
   if (dup) parsed.errors.push(`${dup === 1 ? 'one xpub line is' : dup + ' xpub lines are'} the xpub of a seed entered above, so it is counted once (level: note)`);
   if (parsed.meta.threshold >= 1 && parsed.meta.threshold <= 15) $('msThreshold').value = String(parsed.meta.threshold);
   if (text !== msKeysSeen) { msKeysSeen = text; if (parsed.cosigners.length >= 2 && parsed.cosigners.length <= 15) $('msGenCount').value = String(parsed.cosigners.length); } // "of N" follows newly pasted keys, but never overrides a later choice
-  if (parsed.meta.script) $('msScript2').value = parsed.meta.script;
+  // a setup file's Format sets the script type; start again so the seeds above are derived for it too, not for the old type
+  if (parsed.meta.script && parsed.meta.script !== $('msScript2').value) { $('msScript2').value = parsed.meta.script; return msUpdate(); }
   if (parsed.meta.name && $('msName').value === 'KeyPath multisig') $('msName').value = parsed.meta.name;
   const threshold = +$('msThreshold').value, script = $('msScript2').value, cos = parsed.cosigners, n = net();
   $('msTrNote').classList.toggle('hidden', script !== 'p2tr');
@@ -1236,6 +1239,7 @@ function clearSecrets() {
   for (const id of ['phrase', 'passphrase', 'entropy', 'shPass', 'shInput', 'shPassR']) $(id).value = '';
   msReset(); msUpdate();
   $('rootOut').textContent = ''; S.rootFromKey = false; S.seed = null; S.root = null; S.shRecovered = null; shLastPhrase = null;
+  lastPastedKey = ''; lastValidPhrase = ''; // so the same key or phrase pasted again blurs again, and no copy stays in memory
   onPhraseInput(false); shamirClear(); shamirRecover();
   qrClose();
 }

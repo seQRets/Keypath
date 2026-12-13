@@ -1,3 +1,7 @@
+/* KeyPath shows itself only as the top-level page. Framed by another site, even in a sandbox that blocks scripts, it stays
+   blank, so nobody can overlay it or click through it. The boot script in app.html adds .top. */
+html:not(.top) body { display: none !important; }
+
 :root {
   /* light: the dark theme's boldness in a light flavour; neutral zinc greys, white cards, a soft amber glow, the same amber accent */
   --bg: #f6f6f7;
@@ -243,13 +247,23 @@ select { appearance: none; -webkit-appearance: none; padding-right: 2.1rem; back
 .term .qr2 svg, #msGen .share .qr svg, #msRs .share .qr svg, #shShares .share .qr svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* secrets */
-.secret { transition: filter .15s ease; } /* the reveal animates; hiding must not (see below) */
 /* each card carries its own hidden state; the menu's Hide/Reveal private info sets every card at once */
-/* transition: none — a secret must blur the instant it is hidden, never fade in behind a fresh value */
-.sec-hidden .secret { filter: blur(7px); transition: none; user-select: none; pointer-events: none; }
-/* Fields stay usable while blurred: you can click into them and type without ever showing the text. */
-.sec-hidden .secret:is(input, textarea, [contenteditable]) { pointer-events: auto; user-select: text; }
-.sec-hidden .secret:is(input, textarea):placeholder-shown { filter: none; } /* an empty box has nothing to hide */
+/* Hidden secrets are never blurred themselves: a blur keeps each word's length and outline, and with a 2,048-word list and a
+   known font that is enough to match the words from a screenshot. The text turns fully transparent and a ready-blurred decoy
+   (the same word-like smudges for every secret) shows in its place, so nothing of its length or shape shows; the box keeps its size, and copy buttons stay visible and working. An empty box
+   (placeholder shown) has nothing to hide. The same cover hides share words, typed share passphrases and restore words. */
+:is(.sec-hidden .secret, .share.covered ol, .share.covered .share-pass input, .share.covered .rs-words):not(:placeholder-shown) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1440' height='48'%3E%3Cfilter id='b' x='-2%25' y='-60%25' width='104%25' height='220%25'%3E%3CfeGaussianBlur stdDeviation='5.5 4.5'/%3E%3C/filter%3E%3Cg fill='rgb(140,140,140)' fill-opacity='.75' filter='url(%23b)'%3E%3Crect x='6' y='8' width='42' height='9' rx='4'/%3E%3Crect x='56' y='8' width='42' height='9' rx='4'/%3E%3Crect x='107' y='8' width='50' height='9' rx='4'/%3E%3Crect x='166' y='8' width='25' height='9' rx='4'/%3E%3Crect x='199' y='8' width='42' height='9' rx='4'/%3E%3Crect x='250' y='8' width='42' height='9' rx='4'/%3E%3Crect x='300' y='8' width='50' height='9' rx='4'/%3E%3Crect x='359' y='8' width='67' height='9' rx='4'/%3E%3Crect x='434' y='8' width='25' height='9' rx='4'/%3E%3Crect x='468' y='8' width='42' height='9' rx='4'/%3E%3Crect x='518' y='8' width='42' height='9' rx='4'/%3E%3Crect x='569' y='8' width='34' height='9' rx='4'/%3E%3Crect x='611' y='8' width='25' height='9' rx='4'/%3E%3Crect x='644' y='8' width='42' height='9' rx='4'/%3E%3Crect x='695' y='8' width='34' height='9' rx='4'/%3E%3Crect x='737' y='8' width='42' height='9' rx='4'/%3E%3Crect x='787' y='8' width='25' height='9' rx='4'/%3E%3Crect x='821' y='8' width='34' height='9' rx='4'/%3E%3Crect x='863' y='8' width='50' height='9' rx='4'/%3E%3Crect x='922' y='8' width='42' height='9' rx='4'/%3E%3Crect x='972' y='8' width='50' height='9' rx='4'/%3E%3Crect x='1031' y='8' width='34' height='9' rx='4'/%3E%3Crect x='1073' y='8' width='50' height='9' rx='4'/%3E%3Crect x='1132' y='8' width='59' height='9' rx='4'/%3E%3Crect x='1199' y='8' width='67' height='9' rx='4'/%3E%3Crect x='1274' y='8' width='42' height='9' rx='4'/%3E%3Crect x='1325' y='8' width='42' height='9' rx='4'/%3E%3Crect x='1375' y='8' width='34' height='9' rx='4'/%3E%3Crect x='20' y='32' width='50' height='9' rx='4'/%3E%3Crect x='79' y='32' width='42' height='9' rx='4'/%3E%3Crect x='129' y='32' width='67' height='9' rx='4'/%3E%3Crect x='205' y='32' width='42' height='9' rx='4'/%3E%3Crect x='255' y='32' width='67' height='9' rx='4'/%3E%3Crect x='331' y='32' width='25' height='9' rx='4'/%3E%3Crect x='364' y='32' width='25' height='9' rx='4'/%3E%3Crect x='398' y='32' width='42' height='9' rx='4'/%3E%3Crect x='448' y='32' width='67' height='9' rx='4'/%3E%3Crect x='524' y='32' width='67' height='9' rx='4'/%3E%3Crect x='600' y='32' width='50' height='9' rx='4'/%3E%3Crect x='658' y='32' width='67' height='9' rx='4'/%3E%3Crect x='734' y='32' width='50' height='9' rx='4'/%3E%3Crect x='793' y='32' width='42' height='9' rx='4'/%3E%3Crect x='843' y='32' width='42' height='9' rx='4'/%3E%3Crect x='894' y='32' width='50' height='9' rx='4'/%3E%3Crect x='952' y='32' width='42' height='9' rx='4'/%3E%3Crect x='1003' y='32' width='50' height='9' rx='4'/%3E%3Crect x='1062' y='32' width='34' height='9' rx='4'/%3E%3Crect x='1104' y='32' width='59' height='9' rx='4'/%3E%3Crect x='1171' y='32' width='50' height='9' rx='4'/%3E%3Crect x='1230' y='32' width='34' height='9' rx='4'/%3E%3Crect x='1272' y='32' width='34' height='9' rx='4'/%3E%3Crect x='1314' y='32' width='42' height='9' rx='4'/%3E%3Crect x='1364' y='32' width='42' height='9' rx='4'/%3E%3C/g%3E%3C/svg%3E") !important; background-repeat: repeat !important; background-position: 0.6rem 0.45rem !important;
+  user-select: none; pointer-events: none; caret-color: var(--ink);
+}
+:is(.sec-hidden .secret, .share.covered ol, .share.covered .share-pass input, .share.covered .rs-words):not(:placeholder-shown),
+:is(.sec-hidden .secret, .share.covered ol) *:not(:is(.copy, .iconbtn, .copy *, .iconbtn *)) {
+  color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important;
+}
+:is(.sec-hidden .secret, .share.covered .share-pass input, .share.covered .rs-words)::selection { background: transparent; }
+:is(.sec-hidden .secret, .share.covered ol) :is(.copy, .iconbtn) { -webkit-text-fill-color: currentColor !important; } /* the fill colour is inherited, so the buttons take theirs back */
+/* Fields stay usable while covered: you can click into them and type without ever showing the text. */
+:is(.sec-hidden .secret:is(input, textarea, [contenteditable]), .share.covered .share-pass input, .share.covered .rs-words) { pointer-events: auto; user-select: text; }
 .sec-hidden .secret:is(input, textarea, [contenteditable]):focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 30%, transparent); border-color: var(--danger); }
 
 /* ---------- entropy panel ---------- */
@@ -410,7 +424,9 @@ details.phrase-list .adv-body { padding-top: 0.9rem; }
 
 /* ---------- QR reveal ---------- */
 .qr-stage { position: relative; }
-.qr-stage.covered .qr-wrap { filter: blur(14px); user-select: none; pointer-events: none; }
+/* the real code is hidden, not blurred (a blurred code keeps enough of its pattern to rebuild); a blurred decoy shows in its place */
+.qr-stage.covered .qr-wrap { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Cg fill='rgb(120,120,120)' fill-opacity='.8' filter='url(%23b)'%3E%3Crect x='0' y='0' width='20' height='20'/%3E%3Crect x='20' y='0' width='20' height='20'/%3E%3Crect x='40' y='0' width='20' height='20'/%3E%3Crect x='80' y='0' width='20' height='20'/%3E%3Crect x='100' y='0' width='20' height='20'/%3E%3Crect x='60' y='20' width='20' height='20'/%3E%3Crect x='80' y='20' width='20' height='20'/%3E%3Crect x='100' y='20' width='20' height='20'/%3E%3Crect x='120' y='20' width='20' height='20'/%3E%3Crect x='140' y='20' width='20' height='20'/%3E%3Crect x='0' y='40' width='20' height='20'/%3E%3Crect x='60' y='40' width='20' height='20'/%3E%3Crect x='120' y='40' width='20' height='20'/%3E%3Crect x='160' y='40' width='20' height='20'/%3E%3Crect x='180' y='40' width='20' height='20'/%3E%3Crect x='40' y='60' width='20' height='20'/%3E%3Crect x='100' y='60' width='20' height='20'/%3E%3Crect x='120' y='60' width='20' height='20'/%3E%3Crect x='0' y='80' width='20' height='20'/%3E%3Crect x='100' y='80' width='20' height='20'/%3E%3Crect x='160' y='80' width='20' height='20'/%3E%3Crect x='180' y='80' width='20' height='20'/%3E%3Crect x='20' y='100' width='20' height='20'/%3E%3Crect x='80' y='100' width='20' height='20'/%3E%3Crect x='120' y='100' width='20' height='20'/%3E%3Crect x='160' y='100' width='20' height='20'/%3E%3Crect x='0' y='120' width='20' height='20'/%3E%3Crect x='40' y='120' width='20' height='20'/%3E%3Crect x='60' y='120' width='20' height='20'/%3E%3Crect x='80' y='120' width='20' height='20'/%3E%3Crect x='100' y='120' width='20' height='20'/%3E%3Crect x='120' y='120' width='20' height='20'/%3E%3Crect x='140' y='120' width='20' height='20'/%3E%3Crect x='0' y='140' width='20' height='20'/%3E%3Crect x='20' y='140' width='20' height='20'/%3E%3Crect x='40' y='140' width='20' height='20'/%3E%3Crect x='80' y='140' width='20' height='20'/%3E%3Crect x='100' y='140' width='20' height='20'/%3E%3Crect x='140' y='140' width='20' height='20'/%3E%3Crect x='160' y='140' width='20' height='20'/%3E%3Crect x='20' y='160' width='20' height='20'/%3E%3Crect x='40' y='160' width='20' height='20'/%3E%3Crect x='100' y='160' width='20' height='20'/%3E%3Crect x='120' y='160' width='20' height='20'/%3E%3Crect x='140' y='160' width='20' height='20'/%3E%3Crect x='160' y='160' width='20' height='20'/%3E%3Crect x='180' y='160' width='20' height='20'/%3E%3Crect x='0' y='180' width='20' height='20'/%3E%3Crect x='40' y='180' width='20' height='20'/%3E%3Crect x='60' y='180' width='20' height='20'/%3E%3Crect x='100' y='180' width='20' height='20'/%3E%3Crect x='160' y='180' width='20' height='20'/%3E%3Crect x='180' y='180' width='20' height='20'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; visibility: visible; }
+.qr-stage.covered .qr-wrap > * { visibility: hidden; }
 
 /* ---------- tooltips ---------- */
 .tip { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 0.35rem; vertical-align: 1px; border-radius: 50%; border: 1.5px solid var(--ink-faint); background: transparent; color: var(--ink-faint); font-family: var(--sans); font-size: 0.66rem; font-weight: 700; line-height: 1; cursor: pointer; padding: 0; transition: color .12s ease, border-color .12s ease, background .12s ease; }
@@ -464,9 +480,10 @@ th .tip { margin-left: 0.3rem; vertical-align: 0; }
 .print-opt b { font-weight: 600; color: var(--ink); }
 .print-opt span { font-size: 0.82rem; line-height: 1.35; }
 
-/* print card for the main SeedQR: built only while printing, black on white; only the card chosen in the modal is built */
+/* print card for a seed, a share or the wallet configuration: built only while printing, black on white; only the card chosen in the modal is built */
 #printSheet { display: none; }
 @media print {
+  body:not(.printing-card) :is(.secret, .share ol, .share-pass input, .rs-words) { visibility: hidden !important; } /* printing the page leaves secrets and share words blank; only the print card prints one, on purpose */
   body.printing-card > :not(#printSheet) { display: none !important; }
   body.printing-card { background: #fff !important; }
   body.printing-card #printSheet { display: block; position: fixed; inset: 0; color: #111; font-family: var(--sans); }
@@ -515,11 +532,9 @@ th .tip { margin-left: 0.3rem; vertical-align: 0; }
 /* ---------- generated multisig wallet ---------- */
 .gen-strip { background: var(--panel-sunk); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; margin-top: 1.1rem; }
 .gen-strip select, .gen-strip input { background-color: var(--panel); } /* background-color, not background: the shorthand would erase a menu's arrow */
-/* one blur, per share: only the word list blurs, so the header, fingerprint and buttons stay usable */
-.share.covered ol { filter: blur(7px); user-select: none; pointer-events: none; }
+/* one cover per share: only the word list hides (see the cover rules near the top), so the header, fingerprint and buttons stay usable */
 .share-pass { display: block; margin-top: 0.7rem; }
 .share-pass input { width: 100%; font-size: 0.8rem; padding: 0.4rem 0.65rem; }
-.share.covered .share-pass input:not(:placeholder-shown) { filter: blur(7px); } /* a typed passphrase hides and reveals with its seed alone, and stays typeable */
 .share .reveal, .share .qr { position: absolute; top: 0.5rem; font-family: var(--mono); font-size: 0.7rem; padding: 0.28rem 0.6rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); color: var(--ink-faint); cursor: pointer; transition: color .15s ease, border-color .15s ease; }
 .share .reveal { right: 4.5rem; }
 #msGen .share .qr, #msRs .share .qr, #shShares .share .qr { right: 9rem; width: 1.9rem; height: 1.6rem; display: grid; place-items: center; padding: 0; }
@@ -527,7 +542,6 @@ th .tip { margin-left: 0.3rem; vertical-align: 0; }
 #msRs .rs-words { width: 100%; font-size: 0.8rem; min-height: 5rem; resize: vertical; }
 .rs-foot { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
 .rs-foot .share-pass { flex: 1; margin-top: 0; }
-.share.covered .rs-words:not(:placeholder-shown) { filter: blur(7px); } /* typed words hide with their card and stay typeable */
 .share.covered :is(.rs-words, .share-pass input):focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 30%, transparent); border-color: var(--danger); }
 .share .reveal:hover, .share .qr:hover { color: var(--ink); border-color: var(--ink-faint); }
 #msGen .share h4 { padding-right: 11.5rem; }
@@ -557,7 +571,6 @@ table.lab .xk.bad { color: var(--danger); }
 .console-intro, .help, p.help, details.adv .adv-body p.help, .tabpanel p.help, .hint, .field-label .hint, .small-label .hint, .meter .meter-note, .limit p, .inputwarn p, .check, summary, details.adv summary, .limit .lm-tag { font-size: 0.94rem; font-weight: 400; color: var(--ink-soft); letter-spacing: 0; text-transform: none; }
 .field-label, .small-label, summary, details.adv summary, .limit .lm-tag { font-weight: 600; }
 .field-label, .small-label { font-size: 0.94rem; color: var(--ink); }
-.field-label .hint, .small-label .hint { font-weight: 400; color: var(--ink-soft); }
 h3.sec { font-size: 0.94rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); }
 th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
 .mode-btn, .barbtn, .btn.small { font-size: 0.86rem; }
@@ -572,10 +585,10 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
 .iconbtn:disabled { opacity: 0.45; cursor: default; }
 .iconbtn.done { color: var(--ok); border-color: var(--ok); }
 
-/* copying stays possible while blurred: the secret never has to be shown to be moved somewhere private */
-.sec-hidden .secret .copy, .sec-hidden .secret .iconbtn { pointer-events: auto; filter: none; }
+/* copying stays possible while covered: the secret never has to be shown to be moved somewhere private */
+.sec-hidden .secret .copy, .sec-hidden .secret .iconbtn { pointer-events: auto; }
 
-/* IttyBitz-style dark theme: black glass cards, amber gradient actions, gradient brand mark (experiment) */
+/* IttyBitz-style dark theme: black glass cards, amber gradient actions, gradient brand mark */
 .brandmark { display: flex; justify-content: center; margin-bottom: 0.9rem; }
 :root[data-theme="dark"] .brandmark svg { width: 72px; height: 72px; filter: drop-shadow(0 8px 24px rgba(245,158,11,.35)); }
 :root[data-theme="dark"] h1 .op .path { background: linear-gradient(#ffffff 0%, #b8b8be 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }

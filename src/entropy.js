@@ -2,6 +2,7 @@
 // When a word count is chosen, dice rolls are hashed exactly as typed (digits 1-6),
 // the convention hardware wallets that accept dice follow.
 import { sha256 } from '@noble/hashes/sha2.js';
+import { hex } from '@scure/base';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------------- entropy (ported from iancoleman/bip39 entropy.js) ---------------- */
@@ -74,7 +75,6 @@ export function moreEventsFor(base, needBits) {
   return m;
 }
 
-const hexOf = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 // Turn parsed entropy into BIP39 entropy bytes for the chosen mode.
 // lenSel: 'raw' (Coleman's unbiased bits, trailing, no hash) or a word count (SHA-256 of hashStr, leading bits).
 export function entropyBits(e, lenSel) {
@@ -83,13 +83,13 @@ export function entropyBits(e, lenSel) {
   const hashed = lenSel !== 'raw';
   if (hashed) {
     const n = parseInt(lenSel, 10) * 32 / 3;
-    bits = BigInt('0x' + hexOf(sha256(new TextEncoder().encode(e.hashStr)))).toString(2).padStart(256, '0').substring(0, n);
+    bits = BigInt('0x' + hex.encode(sha256(new TextEncoder().encode(e.hashStr)))).toString(2).padStart(256, '0').substring(0, n);
     weak = n > fullBits;
   }
   // never more bits than the input holds: raw card bits assume every card can come up each time, which one deck does not allow
   const usable = Math.min(256, Math.floor(bits.length / 32) * 32, Math.floor(fullBits / 32) * 32);
-  if (usable < 128) return { hashed, bits, fullBits, usable, weak, entBytes: null, needMore: Math.max(1, Math.ceil((128 - Math.min(bits.length, fullBits)) / e.bitsPerEvent)) };
+  if (usable < 128) return { bits, fullBits, weak, entBytes: null, needMore: Math.max(1, Math.ceil((128 - Math.min(bits.length, fullBits)) / e.bitsPerEvent)) };
   const bin = bits.substring(bits.length - usable);
   const entBytes = new Uint8Array(usable / 8); for (let i = 0; i < entBytes.length; i++) entBytes[i] = parseInt(bin.substring(i * 8, i * 8 + 8), 2);
-  return { hashed, bits, fullBits, usable, weak, entBytes, needMore: 0 };
+  return { bits, fullBits, weak, entBytes, needMore: 0 };
 }

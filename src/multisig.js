@@ -14,12 +14,15 @@ export const MS_VERSIONS = {
 export const SCRIPT_INDEX = { p2wsh: 2, 'p2sh-p2wsh': 1, p2tr: 3 }; // BIP48 script_type level (3' for Taproot, as Sparrow uses)
 export const MS_FORMAT = { p2wsh: 'P2WSH', 'p2sh-p2wsh': 'P2SH-P2WSH', p2tr: 'P2TR' }; // setup-file "Format:" names
 // BIP341 unspendable internal key (the "NUMS" point), used by tr() multisig descriptors.
+// Two xpubs are the same key when their public keys match. Depth, parent fingerprint, index and chain code are labels an
+// attacker can change freely while keeping the private key, so they never count as a difference.
+export const keyId = (node) => hex.encode(node.publicKey);
 export const NUMS_HEX = '50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0';
 
 // A cosigner record from this page's own key.
 export function cosignerFromNode(rootNode, pathIdx) {
   const acct = pathIdx.reduce((n, i) => n.deriveChild(i), rootNode);
-  return { fp: fpHex(rootNode), path: pathToDesc(pathIdx), pathSteps: pathIdx.length, node: acct.wipePrivateData ? publicOnly(acct) : acct, source: 'this page' };
+  return { fp: fpHex(rootNode), path: pathToDesc(pathIdx), pathSteps: pathIdx.length, node: publicOnly(acct) };
 }
 function publicOnly(node) { return HDKey.fromExtendedKey(node.publicExtendedKey, node.versions); }
 
@@ -50,7 +53,7 @@ export function parseCosigners(text, table) {
         meta.script = script; return;
       }
       if (k === 'name') { meta.name = v; return; }
-      if (/^[0-9a-f]{8}$/i.test(k)) { const d = decodeExtended(v, table); if (!d) { errors.push(`line ${i + 1}: not a valid extended key`); return; } cosigners.push({ fp: k.toLowerCase(), path: curPath ? pathToDesc(curPath) : '', pathSteps: curPath ? curPath.length : 0, node: d.isPrivate ? publicOnly(d.node) : d.node, net: d.net, isPrivate: d.isPrivate, source: `line ${i + 1}` }); return; }
+      if (/^[0-9a-f]{8}$/i.test(k)) { const d = decodeExtended(v, table); if (!d) { errors.push(`line ${i + 1}: not a valid extended key`); return; } cosigners.push({ fp: k.toLowerCase(), path: curPath ? pathToDesc(curPath) : '', pathSteps: curPath ? curPath.length : 0, node: d.isPrivate ? publicOnly(d.node) : d.node, net: d.net, isPrivate: d.isPrivate }); return; }
       errors.push(`line ${i + 1}: unrecognised "${kv[1]}:" line`); return;
     }
     const m = /^(?:\[([0-9a-fA-F]{8})((?:\/[0-9]+['hH]?)*)\])?\s*([A-Za-z0-9]{100,120})(\/.*)?$/.exec(line);
@@ -65,7 +68,7 @@ export function parseCosigners(text, table) {
     if (m[2] && !pathIdx) { errors.push(`line ${i + 1}: cannot read the key origin path (each step must be a number below 2147483648)`); return; }
     // the descriptor is built at /0/* and /1/* below each xpub; any other tail would be silently ignored, so it is refused
     if (m[4] && !TAILS.has(m[4])) { errors.push(`line ${i + 1}: "${m[4]}" after the xpub is not supported. KeyPath derives the wallet's addresses at /0/* and /1/* below each xpub`); return; }
-    cosigners.push({ fp: m[1] ? m[1].toLowerCase() : fpHex(d.node), path: pathIdx ? pathToDesc(pathIdx) : '', pathSteps: pathIdx ? pathIdx.length : 0, originKnown: !!m[1], node: d.isPrivate ? publicOnly(d.node) : d.node, net: d.net, isPrivate: d.isPrivate, source: `line ${i + 1}` });
+    cosigners.push({ fp: m[1] ? m[1].toLowerCase() : fpHex(d.node), path: pathIdx ? pathToDesc(pathIdx) : '', pathSteps: pathIdx ? pathIdx.length : 0, originKnown: !!m[1], node: d.isPrivate ? publicOnly(d.node) : d.node, net: d.net, isPrivate: d.isPrivate });
   });
   return { cosigners, errors, meta };
 }
@@ -130,7 +133,7 @@ export function validate(threshold, cosigners, netName, script, meta = {}) {
   if (cosigners.length > 15) out.push({ level: 'bad', text: 'At most 15 seeds.' });
   if (threshold < 1 || threshold > cosigners.length) out.push({ level: 'bad', text: `Signatures needed must be between 1 and the number of xpubs (${cosigners.length}).` });
   const seen = new Set();
-  for (const c of cosigners) { const k = serExt(c.node, 0, false); if (seen.has(k)) out.push({ level: 'bad', text: 'The same xpub appears twice. Each seed must contribute a different one.' }); seen.add(k); }
+  for (const c of cosigners) { const k = keyId(c.node); if (seen.has(k)) { out.push({ level: 'bad', text: 'The same key appears twice, even if it is written differently. Each seed must contribute its own key.' }); break; } seen.add(k); }
   if (cosigners.some((c) => c.net && c.net !== netName)) out.push({ level: 'bad', text: `An xpub belongs to a different network than the one selected (${netName}).` });
   if (cosigners.some((c) => c.isPrivate)) out.push({ level: 'bad', text: 'A private key (xprv) was pasted. Remove it and paste its xpub instead: a private key never belongs in a wallet configuration.' });
   if (cosigners.some((c) => c.originKnown === false)) out.push({ level: 'warn', text: 'An xpub was pasted without its origin ([fingerprint/path]). The descriptor uses the xpub\'s own fingerprint, so a hardware wallet may not recognise it as its own. Paste the full line the device exports if you can.' });

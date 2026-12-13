@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # no token left in .git/config for later steps
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
@@ -27,11 +29,22 @@ jobs:
     needs: verify # the write token exists only in this job, which installs and runs nothing from npm
     permissions:
       contents: write
+      id-token: write # to sign the build attestation with this workflow's identity
+      attestations: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # no token left in .git/config for later steps
       - name: Verify the committed hash matches the committed file
         run: cd dist && sha256sum -c SHA256SUMS.txt
+      # A signed statement, recorded in GitHub and the public Sigstore log, that this workflow built keypath.html from
+      # this commit. Anyone can check a download with `gh attestation verify keypath.html --repo seQRets/Keypath`, which
+      # does not rely on the hash published next to the file.
+      - name: Attest that this workflow built keypath.html
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/keypath.html
       - name: Create the release with keypath.html and SHA256SUMS.txt attached
         env:
           GH_TOKEN: ${{ github.token }}

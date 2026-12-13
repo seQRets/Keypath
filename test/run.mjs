@@ -72,6 +72,11 @@ check('BIP86', p2tr(root.derive("m/86'/0'/0'/0/0").publicKey), 'bc1p5cyxnuxmeuwu
   check('validate: too few keys', multisig.validate(2, cos.slice(0, 1), 'mainnet').some((p) => p.level === 'bad'), true);
   check('validate: duplicate key', multisig.validate(2, [cos[0], cos[0]], 'mainnet').some((p) => p.text.includes('twice')), true);
   check('validate: ok', multisig.validate(2, cos, 'mainnet').filter((p) => p.level === 'bad').length, 0);
+  // the same private key behind a relabelled xpub (other depth, parent fingerprint, index) or another chain code must still
+  // count as a duplicate: otherwise one party holds two of the keys while the wallet looks like 2 of 3
+  const relabel = (c, chainCode) => ({ ...c, fp: 'deadbeef', node: new HDKey({ publicKey: c.node.publicKey, chainCode: chainCode || c.node.chainCode, depth: 3, index: 7 + H, parentFingerprint: 0x12345678 }) });
+  check('validate: relabelled duplicate key', multisig.validate(2, [cos[0], cos[1], relabel(cos[1])], 'mainnet').some((p) => p.level === 'bad' && p.text.includes('twice')), true);
+  check('validate: duplicate key with another chain code', multisig.validate(2, [cos[0], cos[1], relabel(cos[1], new Uint8Array(32).fill(7))], 'mainnet').some((p) => p.level === 'bad' && p.text.includes('twice')), true);
   check('validate: P2WSH keys under P2TR warn', multisig.validate(2, cos, 'mainnet', 'p2tr').some((p) => p.text.includes('BIP48 path for P2WSH')), true);
   check('validate: P2WSH keys under P2WSH do not', multisig.validate(2, cos, 'mainnet', 'p2wsh').some((p) => p.text.includes('BIP48 path')), false);
 
@@ -242,6 +247,16 @@ check('BIP86', p2tr(root.derive("m/86'/0'/0'/0/0").publicKey), 'bc1p5cyxnuxmeuwu
   check('a repeated card counts every card in full', entropy.fullBitsOf(entropy.entropyFromString('ac ac').base), 11);
   check('52 distinct cards are log2(52!) bits', entropy.fullBitsOf(entropy.entropyFromString('a23456789tjqk'.split('').flatMap((r) => 'cdhs'.split('').map((s) => r + s)).join(' ')).base), 225);
   check('dice still count 2.58 bits a roll', entropy.fullBitsOf(entropy.entropyFromString('123456'.repeat(9)).base), 139);
+}
+
+/* ---- SLIP-39: a crafted share with a huge iteration exponent is refused before the slow work ---- */
+{
+  const [m] = slip39.generateMnemonics(1, 1, new Uint8Array(16), '', true, 0);
+  const s = slip39.mnemonicToShare(m); s.iterationExponent = 15;
+  const t0 = Date.now(); let err = '';
+  try { slip39.combineMnemonics([slip39.shareToMnemonic(s)]); } catch (e) { err = e.message; }
+  check('SLIP-39 exponent 15 is refused', err.includes('iteration exponent 15'), true);
+  check('SLIP-39 exponent 15 is refused quickly', Date.now() - t0 < 1000, true);
 }
 
 /* ---- SLIP-39 official vectors ---- */

@@ -1,4 +1,4 @@
-// Bundles src/lib.js with esbuild, then assembles src/{app.html,style.css,body.html,app.js}
+// Bundles src/lib.js with esbuild, then assembles src/{app.html,style.css,body.html,glossary.js,app.js}
 // into one self-contained file: dist/index.html
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
