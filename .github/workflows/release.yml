@@ -53,4 +53,7 @@ jobs:
           # GitHub's copy button gives just the hex), then the CHANGELOG section; release-notes.mjs refuses a tag
           # without one. It uses only Node's built-ins, so this job still installs nothing from npm.
           node release-notes.mjs "$GITHUB_REF_NAME" > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/keypath.html dist/SHA256SUMS.txt --title "KeyPath $GITHUB_REF_NAME" --notes-file notes.md
+          # Immutable releases are on: a published release, its tag and its files can never change. So the release is made
+          # as a draft with both files attached, and only then published, which locks it.
+          gh release create "$GITHUB_REF_NAME" dist/keypath.html dist/SHA256SUMS.txt --draft --title "KeyPath $GITHUB_REF_NAME" --notes-file notes.md
+          gh release edit "$GITHUB_REF_NAME" --draft=false
