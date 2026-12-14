@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.20.6 — 2026-12-14
+
+- The footer now describes KeyPath as a complete offline Bitcoin seed workbench, from dice rolls and Shamir backups to Taproot addresses and multisig wallets, instead of a re-imagining of Ian Coleman's BIP39 tool with Taproot. The Original tool link still credits his tool, and the README says where KeyPath began.
+
 ## v2.20.5 — 2026-12-13
 
 - The row of section buttons under the title is now a Jump to dropdown, with a Download app button beside it that goes to the Download section, where the file and its hash are. Both fit on one line on a phone.
