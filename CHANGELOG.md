@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.20.7 — 2026-12-28
+
+- **Security fix: pasted secrets are hidden before they are drawn on screen.** Before, entropy, a private key, or a phrase pasted over another one showed for up to about 300 ms before hiding. Incomplete or mistyped secrets, passphrases and single Shamir shares stayed visible after a paste. Now anything pasted, dropped, autofilled or restored by undo into a secret field hides at once, valid or not. The demo phrase and xpubs stay readable, because they are public.
+- The page no longer uncovers itself when new entropy does not make a valid phrase. Only Reveal, Clear all and the demos uncover anything.
+- The multisig xpub box now also hides a private key when the account number is invalid, and a seed pasted over several lines.
+
 ## v2.20.6 — 2026-12-14
 
 - The footer now describes KeyPath as a complete offline Bitcoin seed workbench, from dice rolls and Shamir backups to Taproot addresses and multisig wallets, instead of a re-imagining of Ian Coleman's BIP39 tool with Taproot. The Original tool link still credits his tool, and the README says where KeyPath began.
