@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta name="google" content="notranslate">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SeY/HGKEqm3tAdy8KYKCHCRrhL3lVgQ2Vvhm30lQqus=' 'sha256-ZOekaMTzB/tm1bHNaOn29LrGJ6fit+0XD+N8tuazAHA=' 'sha256-vwl3Ruu06AkFhIKNpZPBmw0RU2xlEcgBNVYb/XEdFAY='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SeY/HGKEqm3tAdy8KYKCHCRrhL3lVgQ2Vvhm30lQqus=' 'sha256-ZOekaMTzB/tm1bHNaOn29LrGJ6fit+0XD+N8tuazAHA=' 'sha256-d+cRiv3k4NJC2XIZkwPKqiTtLyLmgZXvfVa/gVdlhgs='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <script>if(window.top===window.self)document.documentElement.classList.add("top");try{if(localStorage.getItem("keypath-tips")==="off")document.documentElement.classList.add("no-tips");}catch(e){}var t=null;try{t=localStorage.getItem("keypath-theme");}catch(e){}var lt=t==="light"||t==="paper"||t==="contrast";var dk=t==="dark"||t==="dim"||t==="terminal"||(!lt&&(location.protocol==="file:"||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));document.documentElement.setAttribute("data-theme",dk?"dark":"light");if(t==="dim"||t==="terminal"||t==="paper"||t==="contrast")document.documentElement.setAttribute("data-tone",t);</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbbf24'/><stop offset='.55' stop-color='%23f97316'/><stop offset='1' stop-color='%23ef4444'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(%23g)'/><g fill='none' stroke='%23fff' stroke-width='48' stroke-linecap='round' stroke-linejoin='round'><circle cx='190' cy='256' r='74'/><path d='M264 256h176M382 256v62M440 256v50'/></g></svg>">
 <style>
@@ -1362,7 +1362,7 @@ th { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: no
       <div class="adv-body" style="padding-top:0.9rem">
       <div class="limits">
       <div class="limit"><span class="lm-tag">No network</span><p>One self-contained file with no external scripts, fonts or images. A Content Security Policy baked into the page blocks every outbound connection and refuses to run any script other than the ones it was built with, so an injected or altered script cannot run. The page stays blank inside another site's frame, so it cannot be overlaid, and it asks the browser not to translate it, because translating sends the page's text away. <strong>Nothing you type leaves this page.</strong></p></div>
-      <div class="limit"><span class="lm-tag">No storage</span><p>Your phrase, seed and keys are never written to disk. The only things remembered between visits are the theme and the tooltip setting. Secret fields switch off the browser's autocomplete, autocorrect and spell check, and tell Grammarly to stay out. Fields are wiped when you leave the page. Private values are hidden as soon as a new real phrase or private key is generated, pasted or typed, and again after five minutes without activity; the demo phrase stays visible. A hidden value is not blurred, because a blur keeps each word's shape, which is enough to guess the words. The real text disappears, and blurred random letters of the same length for every secret show in its place. Printing the page leaves every secret blank.</p></div>
+      <div class="limit"><span class="lm-tag">No storage</span><p>Your phrase, seed and keys are never written to disk. The only things remembered between visits are the theme and the tooltip setting. Secret fields switch off the browser's autocomplete, autocorrect and spell check, and tell Grammarly to stay out. Fields are wiped when you leave the page. Anything pasted into a secret field is hidden before it is drawn on screen, even if it is incomplete or has a typo. Private values also hide as soon as a new real phrase or private key is generated or typed, and again after five minutes without activity. Only Reveal, Clear all and the demo uncover them; the demo phrase stays visible. A hidden value is not blurred, because a blur keeps each word's shape, which is enough to guess the words. The real text disappears, and blurred random letters of the same length for every secret show in its place. Printing the page leaves every secret blank.</p></div>
       <div class="limit"><span class="lm-tag">Clipboard</span><p>Copying a secret puts it on your system clipboard, which some clipboard managers and phone-to-computer sync features upload. KeyPath clears its copy from the clipboard after 60 seconds. A browser only lets a page change the clipboard while the page is in front, so if it is in the background then, the clear happens as soon as it comes back, and the copy notice says so. Copy secrets only when you must, and never on a machine that syncs its clipboard.</p></div>
       <div class="limit"><span class="lm-tag">Randomness</span><p>Every random value in KeyPath, for Generate, Create the seeds here and Shamir shares, comes from the browser's own cryptographic random number generator, <code>crypto.getRandomValues()</code>, part of the Web Crypto API. There is no <code>Math.random</code> anywhere in the code and no home-made generator. The browser fills <code>getRandomValues()</code> from the operating system's secure random source; on a Mac, that is the kernel's random number generator. If the browser has no secure source, Generate is switched off rather than falling back to anything weaker. Cryptography comes from the audited noble and scure libraries; address derivation, Shamir sharing and Seed QR were checked against the official test vectors of each standard.</p></div>
       <div class="limit warn"><span class="lm-tag">Verify</span><p>Only trust a copy of this file whose SHA-256 hash matches the one published with the release. On a Mac or Linux: <code>shasum -a 256 keypath.html</code>. On Windows PowerShell: <code>Get-FileHash keypath.html</code>. The expected hash is at the top of the <a href="https://github.com/seQRets/Keypath/releases/latest" target="_blank" rel="noopener noreferrer">latest release page</a>, in a box whose copy button gives just the hash, and in SHA256SUMS.txt next to the download. The Assets list on that page puts "sha256:" in front of the hash, so leave that part out if you copy it from there. A page cannot vouch for itself; the hash is how you know it has not been tampered with. Every release is rebuilt from the source code on GitHub's servers, and the release is refused unless the rebuild matches the published file byte for byte.</p></div>
@@ -21946,7 +21946,7 @@ window.KEYPATH_GLOSSARY = {
   public: { t: 'Public', d: 'This value is safe to share with a wallet you want to use for watching balances. It lets someone see your addresses and balances, but never spend.' },
   entropy: { t: 'Entropy', d: 'Randomness. A seed phrase is only as safe as the random numbers it was made from. The Generate button uses your browser\'s built-in random number generator; the entropy panel lets you supply your own randomness from dice, coins or cards instead, and shows how the phrase was built from it. Dice are hashed exactly as typed, the way hardware wallets that accept dice do it, with the word count from the Words selector: 50 rolls are enough for 12 words, 100 for 24. Other inputs are used raw unless you choose a word count in the Mnemonic length menu. The checksum is always added for you.' },
   seedqr: { t: 'Seed QR', d: 'Your seed phrase drawn as a QR code, so an offline signing device such as SeedSigner or Krux can load it with its camera instead of you typing 24 words on a tiny screen. It is your whole phrase in one picture. Treat the picture like the words.' },
-  hide: { t: 'Hide private info', d: 'Hides every secret on the page behind blurred random letters: the phrase, seed, private keys. KeyPath turns this on by itself whenever a phrase is generated, and again after five minutes without activity. You can still click into a hidden field and type, for example a passphrase, without it ever appearing on screen; just type carefully. Nothing is deleted; click Reveal to see the values. The copy buttons keep working while everything is hidden, so a secret can be moved somewhere private without ever being shown.' },
+  hide: { t: 'Hide private info', d: 'Hides every secret on the page behind blurred random letters: the phrase, seed, private keys. KeyPath turns this on by itself whenever a phrase is generated or a secret is pasted, and again after five minutes without activity. You can still click into a hidden field and type, for example a passphrase, without it ever appearing on screen; just type carefully. Nothing is deleted; click Reveal to see the values. The copy buttons keep working while everything is hidden, so a secret can be moved somewhere private without ever being shown.' },
   passphrase: { t: 'Passphrase (25th word)', d: 'An optional extra word or sentence of your choosing, added on top of the phrase. The same 12 words with a different passphrase open a completely different, empty-looking wallet. It protects you if the paper phrase is found, but if you forget it your coins are gone forever. Leave it empty unless your wallet already uses one.' },
   shamir: { t: 'Shamir backup', d: 'A way to split one secret into several pieces so that, for example, any 2 of 3 pieces rebuild it while a single piece reveals nothing. Named after Adi Shamir, who invented the mathematics in 1979. You might keep one piece at home, one with family and one in a safe deposit box. KeyPath uses SLIP-39, the standard Trezor reads.' },
   slip39: { t: 'SLIP-39', d: 'The standard, written by the makers of the Trezor wallet, that says exactly how Shamir pieces are turned into word lists. Because it is a standard, pieces made here can be recovered by other SLIP-39 tools years from now, not only by this page.' },
@@ -22302,13 +22302,12 @@ function checksumBits(entBytes) {
 }
 
 // Rebuild the phrase from whatever is in the entropy box (user typed entropy).
-// The entropy box stays readable while it is being typed; the moment it holds enough for a phrase, everything private
-// hides, and if the phrase disappears again (more words chosen, entropy edited) the page opens back up.
+// The entropy box stays readable while it is being typed by hand; the moment it holds enough for a phrase, everything private
+// hides. It stays hidden if the phrase disappears again: only Reveal, Clear all and the demo ever uncover anything.
 function setMnemonicFromEntropy() {
   const wasValid = S.phraseValid, before = lastValidPhrase;
   setMnemonicFromEntropyInner();
   if (isNewRealPhrase(wasValid, before)) setHidden(true);
-  else if (!S.phraseValid && wasValid) setHidden(false);
 }
 function setMnemonicFromEntropyInner() {
   const raw = $('entropy').value;
@@ -22431,6 +22430,26 @@ $('phrase').addEventListener('input', debounce(() => {
 $('phrase').addEventListener('input', () => {
   if (!S.phraseWords.length && $('phrase').value.trim() && splitWords($('phrase').value).join(' ') !== DEMO_PHRASE) setHidden(true);
 });
+// Paste guard. The handlers that read the boxes wait for a pause in typing, which would leave a pasted secret on screen until
+// then. This one runs inside the input event itself, before the browser can draw the new text, for every box that can hold a
+// secret. Anything that is not plain typing counts as a paste: drop, undo, autofill, dictation, text replacement. It does not
+// wait for the secret to be valid, so half a phrase or a key with a typo hides too. Public text stays readable: the demo
+// phrase, xpubs and setup files.
+let lenBefore = null;
+const boxText = (el) => (el.isContentEditable ? el.textContent : el.value);
+const guardedBox = (t) => (t && t.closest ? t.closest('input.secret, textarea.secret, #rootOut, #msKeys, .rs-words, #msGen .share-pass input, #msRs .share-pass input') : null);
+document.addEventListener('beforeinput', (e) => { const el = guardedBox(e.target); lenBefore = el ? boxText(el).length : null; }, true);
+document.addEventListener('input', (e) => {
+  const el = guardedBox(e.target); if (!el) return;
+  const v = boxText(el), grew = lenBefore === null ? Infinity : v.length - lenBefore; lenBefore = null;
+  if (el.id === 'msKeys') { msKeysGuard(); return; } // decided by what the text is, typed or pasted
+  if (!v.trim() || (/^(insertText|insertCompositionText|insertLineBreak|insertParagraph|delete\w*)$/.test(e.inputType || '') && grew <= 2)) return;
+  const share = el.closest('.share');
+  if (share) { shareCover(share, true); if (share.closest('#msGen')) shareEyeSync('msGen', 'msGenEye', 'seeds'); else shareEyeSync('msRs', 'msRsEye', 'seeds'); return; }
+  if (el.id === 'phrase' && splitWords(v).join(' ') === DEMO_PHRASE) return;
+  if (el.id === 'rootOut') { const d = keys.decodeExtended(v.trim(), VERSION_TABLE); if (d && !d.isPrivate) return; }
+  setHidden(true);
+}, true);
 // Demo: the well-known BIP39 test phrase, so people can explore every feature without creating a real seed.
 const DEMO_PHRASE = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 $('demoBtn').addEventListener('click', () => {
@@ -22987,7 +23006,7 @@ $('qrModal').addEventListener('click', (e) => { if (e.target.closest('[data-clos
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('qrModal').hidden) qrClose(); });
 
 /* ---------------- multisig wallet (BIP48 / BIP67 / descriptors) ---------------- */
-let msLast = null, msKeysSeen = '', msDemoKeys = null, msModeV = 'build', msAddrKey = '', msKeysPrivate = false;
+let msLast = null, msKeysSeen = '', msDemoKeys = null, msModeV = 'build', msAddrKey = '', msKeysPrivate = '';
 let msGenState = null; // seeds created here: { script, netc, seeds: [{ phrase, pass, fp, line }] }, so a passphrase can re-derive one seed's key
 // Restore: each seed card's words and passphrase, derived at m/48'/coin'/account'/script'. Returns { cosigners, errors },
 // and keeps each card's fingerprint line, copy text and SeedQR in step with what it holds.
@@ -23030,7 +23049,7 @@ function msRsCover(on) { for (const s of $('msRs').querySelectorAll('.share')) s
 function msRsClear() { $('msRs').innerHTML = ''; if (msModeV === 'restore') msRsAdd('', false); }
 // Everything in the card back to its empty state: keys, seeds, name, address check, policy.
 function msReset() {
-  $('msKeys').value = ''; $('msKeys').classList.remove('secret'); msKeysPrivate = false; msAddrKey = ''; $('msAddrBody').innerHTML = ''; $('msAccount').value = '0'; msGenCover(false); $('msGen').innerHTML = ''; $('msGenEye').classList.add('hidden'); msRsClear();
+  $('msKeys').value = ''; $('msKeys').classList.remove('secret'); msKeysPrivate = ''; msAddrKey = ''; $('msAddrBody').innerHTML = ''; $('msAccount').value = '0'; msGenCover(false); $('msGen').innerHTML = ''; $('msGenEye').classList.add('hidden'); msRsClear();
   $('msName').value = 'KeyPath multisig'; $('msThreshold').value = '2'; $('msGenCount').value = '3'; $('msGenWords').value = '12'; $('msScript2').value = 'p2wsh';
   msDemoKeys = null; msKeysSeen = ''; msGenState = null;
 }
@@ -23173,6 +23192,17 @@ function msGenRederive() {
 }
 // any extended private key (xprv, tprv, yprv, zprv, Yprv, Zprv, uprv, vprv, Uprv, Vprv), whole or with a typo
 const PRIVATE_KEY_RE = /\b[xtyzuvYZUV]prv[1-9A-HJ-NP-Za-km-z]{20,}/;
+// A private key or a seed phrase in the xpub box hides with the card like any secret (and the wallet is refused until it is
+// replaced by its xpub). A seed counts on one line, or as 12 or more words over several lines when there is no xpub among them.
+// A changed text hides again even after a Reveal. Called from the input event, so nothing is drawn first, and from msUpdate.
+function msKeysGuard() {
+  const text = $('msKeys').value;
+  const hasPrivate = PRIVATE_KEY_RE.test(text) || text.split('\n').some((l) => { const w = l.trim().split(/\s+/u); return w.length >= 12 && w.every((x) => /^\p{L}+$/u.test(x)); })
+    || (!/[xtyzuvYZUV]pub/.test(text) && (text.match(/\p{L}{2,}/gu) || []).length >= 12);
+  $('msKeys').classList.toggle('secret', hasPrivate);
+  if (hasPrivate && text !== msKeysPrivate) setCardHidden('multisig-card', true);
+  msKeysPrivate = hasPrivate ? text : '';
+}
 function msUpdate() {
   msLast = null; $('msOut').classList.add('hidden'); $('msWarnings').innerHTML = '';
   $('msTrNote').classList.toggle('hidden', $('msScript2').value !== 'p2tr');
@@ -23190,11 +23220,7 @@ function msUpdate() {
     setMeter('msStatus', note(msg)); return;
   }
   const parsed = multisig.parseCosigners(text, VERSION_TABLE);
-  // a private key or a seed phrase pasted here blurs with the card like any secret (and the wallet is refused until it is replaced by its xpub)
-  const hasPrivate = PRIVATE_KEY_RE.test(text) || text.split('\n').some((l) => { const w = l.trim().split(/\s+/u); return w.length >= 12 && w.every((x) => /^\p{L}+$/u.test(x)); });
-  $('msKeys').classList.toggle('secret', hasPrivate);
-  if (hasPrivate && !msKeysPrivate) setCardHidden('multisig-card', true);
-  msKeysPrivate = hasPrivate;
+  msKeysGuard();
   // a seed and its own xpub both entered count once
   const seedKeys = new Set(fromSeeds.cosigners.map((c) => multisig.keyId(c.node)));
   const dup = parsed.cosigners.filter((c) => seedKeys.has(multisig.keyId(c.node))).length;

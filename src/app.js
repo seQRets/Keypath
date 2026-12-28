@@ -281,13 +281,12 @@ function checksumBits(entBytes) {
 }
 
 // Rebuild the phrase from whatever is in the entropy box (user typed entropy).
-// The entropy box stays readable while it is being typed; the moment it holds enough for a phrase, everything private
-// hides, and if the phrase disappears again (more words chosen, entropy edited) the page opens back up.
+// The entropy box stays readable while it is being typed by hand; the moment it holds enough for a phrase, everything private
+// hides. It stays hidden if the phrase disappears again: only Reveal, Clear all and the demo ever uncover anything.
 function setMnemonicFromEntropy() {
   const wasValid = S.phraseValid, before = lastValidPhrase;
   setMnemonicFromEntropyInner();
   if (isNewRealPhrase(wasValid, before)) setHidden(true);
-  else if (!S.phraseValid && wasValid) setHidden(false);
 }
 function setMnemonicFromEntropyInner() {
   const raw = $('entropy').value;
@@ -410,6 +409,26 @@ $('phrase').addEventListener('input', debounce(() => {
 $('phrase').addEventListener('input', () => {
   if (!S.phraseWords.length && $('phrase').value.trim() && splitWords($('phrase').value).join(' ') !== DEMO_PHRASE) setHidden(true);
 });
+// Paste guard. The handlers that read the boxes wait for a pause in typing, which would leave a pasted secret on screen until
+// then. This one runs inside the input event itself, before the browser can draw the new text, for every box that can hold a
+// secret. Anything that is not plain typing counts as a paste: drop, undo, autofill, dictation, text replacement. It does not
+// wait for the secret to be valid, so half a phrase or a key with a typo hides too. Public text stays readable: the demo
+// phrase, xpubs and setup files.
+let lenBefore = null;
+const boxText = (el) => (el.isContentEditable ? el.textContent : el.value);
+const guardedBox = (t) => (t && t.closest ? t.closest('input.secret, textarea.secret, #rootOut, #msKeys, .rs-words, #msGen .share-pass input, #msRs .share-pass input') : null);
+document.addEventListener('beforeinput', (e) => { const el = guardedBox(e.target); lenBefore = el ? boxText(el).length : null; }, true);
+document.addEventListener('input', (e) => {
+  const el = guardedBox(e.target); if (!el) return;
+  const v = boxText(el), grew = lenBefore === null ? Infinity : v.length - lenBefore; lenBefore = null;
+  if (el.id === 'msKeys') { msKeysGuard(); return; } // decided by what the text is, typed or pasted
+  if (!v.trim() || (/^(insertText|insertCompositionText|insertLineBreak|insertParagraph|delete\w*)$/.test(e.inputType || '') && grew <= 2)) return;
+  const share = el.closest('.share');
+  if (share) { shareCover(share, true); if (share.closest('#msGen')) shareEyeSync('msGen', 'msGenEye', 'seeds'); else shareEyeSync('msRs', 'msRsEye', 'seeds'); return; }
+  if (el.id === 'phrase' && splitWords(v).join(' ') === DEMO_PHRASE) return;
+  if (el.id === 'rootOut') { const d = keys.decodeExtended(v.trim(), VERSION_TABLE); if (d && !d.isPrivate) return; }
+  setHidden(true);
+}, true);
 // Demo: the well-known BIP39 test phrase, so people can explore every feature without creating a real seed.
 const DEMO_PHRASE = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 $('demoBtn').addEventListener('click', () => {
@@ -966,7 +985,7 @@ $('qrModal').addEventListener('click', (e) => { if (e.target.closest('[data-clos
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('qrModal').hidden) qrClose(); });
 
 /* ---------------- multisig wallet (BIP48 / BIP67 / descriptors) ---------------- */
-let msLast = null, msKeysSeen = '', msDemoKeys = null, msModeV = 'build', msAddrKey = '', msKeysPrivate = false;
+let msLast = null, msKeysSeen = '', msDemoKeys = null, msModeV = 'build', msAddrKey = '', msKeysPrivate = '';
 let msGenState = null; // seeds created here: { script, netc, seeds: [{ phrase, pass, fp, line }] }, so a passphrase can re-derive one seed's key
 // Restore: each seed card's words and passphrase, derived at m/48'/coin'/account'/script'. Returns { cosigners, errors },
 // and keeps each card's fingerprint line, copy text and SeedQR in step with what it holds.
@@ -1009,7 +1028,7 @@ function msRsCover(on) { for (const s of $('msRs').querySelectorAll('.share')) s
 function msRsClear() { $('msRs').innerHTML = ''; if (msModeV === 'restore') msRsAdd('', false); }
 // Everything in the card back to its empty state: keys, seeds, name, address check, policy.
 function msReset() {
-  $('msKeys').value = ''; $('msKeys').classList.remove('secret'); msKeysPrivate = false; msAddrKey = ''; $('msAddrBody').innerHTML = ''; $('msAccount').value = '0'; msGenCover(false); $('msGen').innerHTML = ''; $('msGenEye').classList.add('hidden'); msRsClear();
+  $('msKeys').value = ''; $('msKeys').classList.remove('secret'); msKeysPrivate = ''; msAddrKey = ''; $('msAddrBody').innerHTML = ''; $('msAccount').value = '0'; msGenCover(false); $('msGen').innerHTML = ''; $('msGenEye').classList.add('hidden'); msRsClear();
   $('msName').value = 'KeyPath multisig'; $('msThreshold').value = '2'; $('msGenCount').value = '3'; $('msGenWords').value = '12'; $('msScript2').value = 'p2wsh';
   msDemoKeys = null; msKeysSeen = ''; msGenState = null;
 }
@@ -1152,6 +1171,17 @@ function msGenRederive() {
 }
 // any extended private key (xprv, tprv, yprv, zprv, Yprv, Zprv, uprv, vprv, Uprv, Vprv), whole or with a typo
 const PRIVATE_KEY_RE = /\b[xtyzuvYZUV]prv[1-9A-HJ-NP-Za-km-z]{20,}/;
+// A private key or a seed phrase in the xpub box hides with the card like any secret (and the wallet is refused until it is
+// replaced by its xpub). A seed counts on one line, or as 12 or more words over several lines when there is no xpub among them.
+// A changed text hides again even after a Reveal. Called from the input event, so nothing is drawn first, and from msUpdate.
+function msKeysGuard() {
+  const text = $('msKeys').value;
+  const hasPrivate = PRIVATE_KEY_RE.test(text) || text.split('\n').some((l) => { const w = l.trim().split(/\s+/u); return w.length >= 12 && w.every((x) => /^\p{L}+$/u.test(x)); })
+    || (!/[xtyzuvYZUV]pub/.test(text) && (text.match(/\p{L}{2,}/gu) || []).length >= 12);
+  $('msKeys').classList.toggle('secret', hasPrivate);
+  if (hasPrivate && text !== msKeysPrivate) setCardHidden('multisig-card', true);
+  msKeysPrivate = hasPrivate ? text : '';
+}
 function msUpdate() {
   msLast = null; $('msOut').classList.add('hidden'); $('msWarnings').innerHTML = '';
   $('msTrNote').classList.toggle('hidden', $('msScript2').value !== 'p2tr');
@@ -1169,11 +1199,7 @@ function msUpdate() {
     setMeter('msStatus', note(msg)); return;
   }
   const parsed = multisig.parseCosigners(text, VERSION_TABLE);
-  // a private key or a seed phrase pasted here blurs with the card like any secret (and the wallet is refused until it is replaced by its xpub)
-  const hasPrivate = PRIVATE_KEY_RE.test(text) || text.split('\n').some((l) => { const w = l.trim().split(/\s+/u); return w.length >= 12 && w.every((x) => /^\p{L}+$/u.test(x)); });
-  $('msKeys').classList.toggle('secret', hasPrivate);
-  if (hasPrivate && !msKeysPrivate) setCardHidden('multisig-card', true);
-  msKeysPrivate = hasPrivate;
+  msKeysGuard();
   // a seed and its own xpub both entered count once
   const seedKeys = new Set(fromSeeds.cosigners.map((c) => multisig.keyId(c.node)));
   const dup = parsed.cosigners.filter((c) => seedKeys.has(multisig.keyId(c.node))).length;
